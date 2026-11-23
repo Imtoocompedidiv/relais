@@ -100,4 +100,4 @@ Le service cible une seule destination de confiance définie au lancement. Il n�
 
 ## Crédits
 
-Projet de JD. React, Vite, TypeScript et Vitest pour l’interface ; Node.js et SQLite pour le service ; Manrope et IBM Plex Mono via Fontsource. Données de démonstration fictives. Code du projet sous licence MIT.
+React, Vite, TypeScript et Vitest pour l’interface ; Node.js et SQLite pour le service ; Manrope et IBM Plex Mono via Fontsource. Données de démonstration fictives. Code du projet sous licence MIT.

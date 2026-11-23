@@ -45,7 +45,7 @@ export default function App() {
           className="author"
           href="https://imtoocompedidiv.github.io/portfolio/"
         >
-          JD
+          Portfolio
         </a>
       </aside>
       <main>
