@@ -12,7 +12,7 @@ Un relais est un composant électrique, et c'est aussi l'auberge où les malles-
 
 ## Ce qu'il promet
 
-- **Au moins une fois.** Un événement qui a son reçu est livré au moins une fois, ou attend parmi les lettres mortes si sa destination le refuse trop souvent ou se tait trois jours durant. Un opérateur peut alors le renvoyer.
+- **Au moins une fois.** Un événement qui a son reçu est livré au moins une fois, ou attend parmi les lettres mortes si sa destination le refuse trop souvent ou se tait trois jours durant. Un opérateur peut alors le renvoyer, et une panne ne fait pas oublier sa demande une fois confirmée.
 - **Dans l'ordre.** Chaque destination reçoit ses événements pour la première fois dans l'ordre où ils ont été acceptés, lettres mortes exceptées.
 - **Une clé, un événement.** Deux demandes portant la même clé d'idempotence font un seul événement, pendant au moins un jour après sa livraison (le réglage `retention` change cette durée). Un événement livré deux fois porte le même `webhook-id` les deux fois, et sa destination peut donc le reconnaître.
 - **Jamais en silence.** Après n'importe quel arrêt brutal, le programme redémarre seul. Si le disque a perdu quelque chose qu'il avait confirmé, le programme dit ce qui manque et refuse de démarrer.
@@ -40,13 +40,13 @@ Le simulateur (`crates/simulator`) tire une vie entière d'un seul nombre : quel
 <!-- checks -->
 | Vérification | Résultat | Commande |
 | --- | --- | --- |
-| Vies simulées, toutes les promesses vérifiées à chaque étape | 1 000 000 vies, avec 2 765 567 coupures de courant, 3 123 948 processus tués et 1 909 095 erreurs de disque. Aucune promesse rompue. | `lab lives --count 1000000` |
+| Vies simulées, toutes les promesses vérifiées à chaque étape | 100 000 000 vies, avec 276 418 732 coupures de courant, 312 486 510 processus tués et 191 109 060 erreurs de disque. Aucune promesse rompue. | `lab lives --count 100000000` |
 | Douze petites vies, débranchées à chaque étape de toutes les façons possibles | 20 182 coupures. Aucune promesse rompue. | `cargo test --release --package simulator every_power_cut` |
-| Erreurs ajoutées exprès, une à la fois | 19 sur 19 détectées, dans chacune des 20 recherches. | `lab faults --campaigns 20` |
-| Le vrai programme, tué par SIGKILL en plein travail | 3 000 arrêts, 597 039 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab kill --kills 3000` |
-| Le vrai programme sur ext4, son disque gelé puis copié pour couper le courant | 150 coupures, 180 273 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab plug --cuts 150` |
+| Erreurs ajoutées exprès, une à la fois | 19 sur 19 détectées, dans chacune des 100 recherches. | `lab faults --campaigns 100` |
+| Le vrai programme, tué par SIGKILL en plein travail | 20 000 arrêts, 3 540 057 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab kill --kills 20000` |
+| Le vrai programme sur ext4, son disque gelé puis copié pour couper le courant | 1 000 coupures, 1 374 031 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab plug --cuts 1000` |
 
-Chiffres de la [campagne du 25 décembre 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51791172616), sur des machines de GitHub Actions, au commit `80ca0c6`. Le simulateur vit 13 000 vies par seconde sur les quatre fils d’exécution d’une de ces machines.
+Chiffres de la [campagne du 25 décembre 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), sur des machines de GitHub Actions, au commit `922b1e0`. Le simulateur vit 18 000 vies par seconde sur les quatre fils d’exécution d’une de ces machines.
 <!-- end of checks -->
 
 Les deux dernières lignes méritent d'être comparées. Une version du programme qui n'appelle jamais `fsync` survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Dès les premières coupures, elle perd des événements ou des fichiers entiers de son journal. L'intégration continue vérifie ces deux faits à chaque envoi, pour qu'un résultat vert ait un sens. Ces coupures gèlent le disque virtuel d'un système de fichiers ext4, le copient et repartent de la copie. Elles perdent ce que le système avait en mémoire. Ce que le cache d'un disque pourrait perdre de son côté est laissé au simulateur.
@@ -58,28 +58,36 @@ Un simulateur qui ne trouve jamais rien ne prouve rien. Le moteur peut être com
 <!-- faults -->
 | Erreur | Vies nécessaires, médiane | au pire | Étapes de la vie la plus courte |
 | --- | --: | --: | --: |
-| Il n’appelle jamais fsync. | 5 | 25 | 9 |
-| Il donne le reçu avant la fin de fsync. | 88 | 226 | 12 |
-| Il enregistre un nouveau fichier, mais oublie d’enregistrer son nom dans le dossier. | 20 | 79 | 21 |
-| Il passe à un nouveau fichier sans enregistrer la fin du précédent. | 67 | 451 | 14 |
-| Il recommence après un fsync en échec, et croit la seconde réponse. | 47 | 256 | 11 |
-| Après un redémarrage, il se fie à ce qu’il lit sans le réécrire. | 60 | 396 | 12 |
-| Il ne vérifie pas la somme de contrôle de ce qu’il lit. | 43 | 369 | 6 |
-| Il écrit à la suite d’un enregistrement inachevé sans le couper. | 8 | 34 | 13 |
-| Il coupe des données abîmées comme si c’était une écriture inachevée. | 20 | 123 | 15 |
-| Il prend une écriture inachevée pour un dommage, et refuse de démarrer. | 4 | 34 | 6 |
-| Il livre un événement avant de l’avoir enregistré. | 6 | 31 | 13 |
-| Il note un événement comme livré dès son départ. | 1 | 2 | 4 |
-| Il attribue une réponse tardive à l’événement en cours de livraison. | 28 | 94 | 12 |
-| Il répond aussitôt à une demande répétée, avant que la première soit enregistrée. | 1 | 5 | 3 |
-| Il oublie les clés d’idempotence en redémarrant. | 3 | 21 | 15 |
-| Il supprime un ancien fichier avant que les copies de ses événements soient enregistrées. | 358 | 1 060 | 71 |
-| Il perd les lettres mortes en nettoyant le journal. | 46 | 226 | 56 |
-| Après un redémarrage, il redonne les numéros d’événements oubliés. | 12 159 | 82 335 | 69 |
-| Il livre l’événement suivant avant que la mort du précédent soit enregistrée. | 45 | 218 | 15 |
+| Il n’appelle jamais fsync. | 4 | 25 | 6 |
+| Il donne le reçu avant la fin de fsync. | 38 | 325 | 12 |
+| Il enregistre un nouveau fichier, mais oublie d’enregistrer son nom dans le dossier. | 21 | 159 | 21 |
+| Il passe à un nouveau fichier sans enregistrer la fin du précédent. | 55 | 451 | 12 |
+| Il recommence après un fsync en échec, et croit la seconde réponse. | 47 | 318 | 11 |
+| Après un redémarrage, il se fie à ce qu’il lit sans le réécrire. | 75 | 576 | 12 |
+| Il ne vérifie pas la somme de contrôle de ce qu’il lit. | 40 | 369 | 6 |
+| Il écrit à la suite d’un enregistrement inachevé sans le couper. | 7 | 50 | 13 |
+| Il coupe des données abîmées comme si c’était une écriture inachevée. | 14 | 123 | 15 |
+| Il prend une écriture inachevée pour un dommage, et refuse de démarrer. | 4 | 41 | 6 |
+| Il livre un événement avant de l’avoir enregistré. | 8 | 44 | 13 |
+| Il note un événement comme livré dès son départ. | 1 | 3 | 4 |
+| Il attribue une réponse tardive à l’événement en cours de livraison. | 16 | 143 | 12 |
+| Il répond aussitôt à une demande répétée, avant que la première soit enregistrée. | 2 | 8 | 3 |
+| Il oublie les clés d’idempotence en redémarrant. | 3 | 21 | 14 |
+| Il supprime un ancien fichier avant que les copies de ses événements soient enregistrées. | 319 | 1 615 | 39 |
+| Il perd les lettres mortes en nettoyant le journal. | 27 | 226 | 50 |
+| Après un redémarrage, il redonne les numéros d’événements oubliés. | 21 080 | 113 483 | 58 |
+| Il livre l’événement suivant avant que la mort du précédent soit enregistrée. | 28 | 218 | 15 |
 <!-- end of faults -->
 
-Ces erreurs ont été choisies par l'auteur du moteur, qui a pu négliger deux fois les mêmes choses.
+Ces erreurs ont été choisies par l'auteur du moteur, qui a pu négliger deux fois les mêmes choses. La campagne confie donc aussi le moteur à [cargo-mutants](https://github.com/sourcefrog/cargo-mutants), qui l'altère à l'aveugle, un opérateur ou une fonction à la fois, et lance contre chaque résultat les tests du moteur et du simulateur.
+
+<!-- mutants -->
+Sur les 614 moteurs altérés qui se compilent, 599 échouent à un test, ou dépassent une minute là où le moteur sain prend quelques secondes. La campagne donne la liste des 15 autres.
+<!-- end of mutants -->
+
+Ils ont été lus un par un. L'un d'eux a montré un trou dans les tests : aucun message ne faisait 56 octets, première longueur pour laquelle le remplissage de SHA-256 déborde sur un autre bloc. Un exemple publié la couvre désormais. Les autres ne changent rien que l'on puisse voir, comme un « ou » à la place d'un « ou exclusif » entre des nombres qui n'ont aucun bit en commun, ou des appels numérotés à rebours.
+
+Une campagne antérieure avait montré que le simulateur ignorait les réponses données aux opérateurs. Une lettre morte remise dans sa file, puis perdue de nouveau dans une panne, passait inaperçue. Le simulateur vérifie maintenant ces réponses.
 
 ### Vu de l'extérieur
 
@@ -92,13 +100,15 @@ Chaque événement est sur le disque avant que son producteur ait son reçu.
 <!-- speed -->
 | Connexions | Événements acceptés par seconde | La moitié en moins de | 99 % en moins de |
 | --: | --: | --: | --: |
-| 1 | 3 069 | 0,30 ms | 0,58 ms |
-| 8 | 12 219 | 0,62 ms | 1,23 ms |
-| 64 | 40 708 | 1,53 ms | 3,42 ms |
-| 256 | 51 144 | 4,90 ms | 7,45 ms |
+| 1 | 6 213 | 0,16 ms | 0,26 ms |
+| 8 | 28 262 | 0,28 ms | 0,39 ms |
+| 64 | 76 173 | 0,83 ms | 1,11 ms |
+| 256 | 99 753 | 2,54 ms | 3,45 ms |
 
-Corps de 200 octets, sur une machine de GitHub Actions dont le disque termine 3 581 fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.
+Corps de 200 octets, sur une machine de GitHub Actions dont le disque termine 8 072 fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.
 <!-- end of speed -->
+
+Ces machines ne se valent pas toutes. La [campagne précédente](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) est tombée sur un disque trois fois plus lent, à 2 752 fsync par seconde, et a mesuré 2 484 événements par seconde sur une connexion et 69 750 sur 256.
 
 ```sh
 cargo build --release --package lab
@@ -199,6 +209,6 @@ npm run serve     # http://localhost:5000/relais/
 
 Conçu et écrit par Claude (Anthropic) sur le compte Imtoocompedidiv, avec carte blanche de son propriétaire. La version précédente de ce dépôt, que celle-ci remplace, était celle du propriétaire.
 
-Le programme contient [rustls](https://github.com/rustls/rustls) (Apache-2.0, ISC ou MIT) avec [aws-lc-rs](https://github.com/aws/aws-lc-rs) (ISC, au-dessus d'AWS-LC, dont les parties sont sous ISC, Apache-2.0, BSD-3-Clause et MIT), et les autorités de certification de Mozilla par [webpki-roots](https://github.com/rustls/webpki-roots) (CDLA-Permissive-2.0). La page est composée en [B612](https://github.com/polarsys/b612) (SIL Open Font License 1.1), un caractère fait pour les cockpits d'Airbus. Les tests emploient [Playwright](https://github.com/microsoft/playwright) (Apache-2.0), [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0) et la [bibliothèque de Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) (MIT).
+Le programme contient [rustls](https://github.com/rustls/rustls) (Apache-2.0, ISC ou MIT) avec [aws-lc-rs](https://github.com/aws/aws-lc-rs) (ISC, au-dessus d'AWS-LC, dont les parties sont sous ISC, Apache-2.0, BSD-3-Clause et MIT), et les autorités de certification de Mozilla par [webpki-roots](https://github.com/rustls/webpki-roots) (CDLA-Permissive-2.0). La page est composée en [B612](https://github.com/polarsys/b612) (SIL Open Font License 1.1), un caractère fait pour les cockpits d'Airbus. Les vérifications emploient [cargo-mutants](https://github.com/sourcefrog/cargo-mutants) (MIT), [Playwright](https://github.com/microsoft/playwright) (Apache-2.0), [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0) et la [bibliothèque de Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) (MIT).
 
 Le reste est sous [licence MIT](LICENSE).

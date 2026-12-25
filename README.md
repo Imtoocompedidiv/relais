@@ -12,7 +12,7 @@ A *relais* is an electrical relay, and also the inn where mail coaches changed h
 
 ## What it promises
 
-- **At least once.** An event that has its receipt is delivered at least once, or waits among the dead letters if its destination refuses it too often or stays silent for three days. From there an operator can send it again.
+- **At least once.** An event that has its receipt is delivered at least once, or waits among the dead letters if its destination refuses it too often or stays silent for three days. From there an operator can send it again, and a crash does not make the service forget this request once it is confirmed.
 - **In order.** Each destination receives its events for the first time in the order in which they were accepted, dead letters excepted.
 - **One key, one event.** Two requests with the same idempotency key make one event, for at least a day after its delivery (`retention` changes this). If an event is delivered twice, it bears the same `webhook-id` both times, so its destination can tell.
 - **Never silently.** After any crash the program starts again on its own. If the disk has lost something that it had confirmed, the program says what is missing and refuses to start.
@@ -40,13 +40,13 @@ The simulator (`crates/simulator`) lives a whole life from a single number: whic
 <!-- checks -->
 | Check | Result | Command |
 | --- | --- | --- |
-| Simulated lives, all promises checked at every step | 1,000,000 lives, with 2,765,567 power cuts, 3,123,948 killed processes and 1,909,095 disk errors. No broken promise. | `lab lives --count 1000000` |
+| Simulated lives, all promises checked at every step | 100,000,000 lives, with 276,418,732 power cuts, 312,486,510 killed processes and 191,109,060 disk errors. No broken promise. | `lab lives --count 100000000` |
 | Twelve small lives, unplugged at each step in every possible way | 20,182 power cuts. No broken promise. | `cargo test --release --package simulator every_power_cut` |
-| Mistakes added on purpose, one at a time | 19 out of 19 caught, in each of 20 searches. | `lab faults --campaigns 20` |
-| The real program, killed with SIGKILL while it works | 3,000 kills, 597,039 events accepted. None lost, none out of order. | `lab kill --kills 3000` |
-| The real program on ext4, its disk frozen and copied to cut the power | 150 cuts, 180,273 events accepted. None lost, none out of order. | `lab plug --cuts 150` |
+| Mistakes added on purpose, one at a time | 19 out of 19 caught, in each of 100 searches. | `lab faults --campaigns 100` |
+| The real program, killed with SIGKILL while it works | 20,000 kills, 3,540,057 events accepted. None lost, none out of order. | `lab kill --kills 20000` |
+| The real program on ext4, its disk frozen and copied to cut the power | 1,000 cuts, 1,374,031 events accepted. None lost, none out of order. | `lab plug --cuts 1000` |
 
-Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51791172616), on machines of GitHub Actions, at commit `80ca0c6`. The simulator lives 13,000 lives per second on the four threads of one of these machines.
+Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), on machines of GitHub Actions, at commit `922b1e0`. The simulator lives 18,000 lives per second on the four threads of one of these machines.
 <!-- end of checks -->
 
 The last two rows are worth comparing. A version of the program that never calls `fsync` survives hundreds of SIGKILLs, because the system still holds what the dead process had written. At the first power cuts, it loses events or whole files of its log. The CI checks both facts on every push, so that a green run means something. These power cuts freeze the virtual disk of an ext4 file system, copy it and start again from the copy. They lose what the system had in memory. What the cache of a drive could lose on its own is left to the simulator.
@@ -58,28 +58,36 @@ A simulator that never finds anything proves nothing. The engine can be compiled
 <!-- faults -->
 | Mistake | Lives needed, median | at worst | Steps of the shortest life |
 | --- | --: | --: | --: |
-| It never calls fsync. | 5 | 25 | 9 |
-| It gives the receipt before fsync has ended. | 88 | 226 | 12 |
-| It saves a new file, and forgets to save its name in the directory. | 20 | 79 | 21 |
-| It moves on to a new file without saving the end of the previous one. | 67 | 451 | 14 |
-| It tries again after an fsync that failed, and believes the second answer. | 47 | 256 | 11 |
-| After a restart, it trusts what it reads without writing it again. | 60 | 396 | 12 |
-| It does not verify the checksum of what it reads. | 43 | 369 | 6 |
-| It writes after an unfinished record without cutting it. | 8 | 34 | 13 |
-| It cuts damaged data as if it were an unfinished write. | 20 | 123 | 15 |
-| It takes an unfinished write for damage, and refuses to start. | 4 | 34 | 6 |
-| It delivers an event before saving it. | 6 | 31 | 13 |
-| It marks an event as delivered as soon as it leaves. | 1 | 2 | 4 |
-| It credits a late answer to the event being delivered now. | 28 | 94 | 12 |
-| It answers a repeated request at once, before the first one is saved. | 1 | 5 | 3 |
-| It forgets the idempotency keys when it restarts. | 3 | 21 | 15 |
-| It removes an old file before the copies of its events are saved. | 358 | 1,060 | 71 |
-| It drops the dead letters when it cleans the log. | 46 | 226 | 56 |
-| After a restart, it gives again the numbers of forgotten events. | 12,159 | 82,335 | 69 |
-| It delivers the next event before the death of the previous one is saved. | 45 | 218 | 15 |
+| It never calls fsync. | 4 | 25 | 6 |
+| It gives the receipt before fsync has ended. | 38 | 325 | 12 |
+| It saves a new file, and forgets to save its name in the directory. | 21 | 159 | 21 |
+| It moves on to a new file without saving the end of the previous one. | 55 | 451 | 12 |
+| It tries again after an fsync that failed, and believes the second answer. | 47 | 318 | 11 |
+| After a restart, it trusts what it reads without writing it again. | 75 | 576 | 12 |
+| It does not verify the checksum of what it reads. | 40 | 369 | 6 |
+| It writes after an unfinished record without cutting it. | 7 | 50 | 13 |
+| It cuts damaged data as if it were an unfinished write. | 14 | 123 | 15 |
+| It takes an unfinished write for damage, and refuses to start. | 4 | 41 | 6 |
+| It delivers an event before saving it. | 8 | 44 | 13 |
+| It marks an event as delivered as soon as it leaves. | 1 | 3 | 4 |
+| It credits a late answer to the event being delivered now. | 16 | 143 | 12 |
+| It answers a repeated request at once, before the first one is saved. | 2 | 8 | 3 |
+| It forgets the idempotency keys when it restarts. | 3 | 21 | 14 |
+| It removes an old file before the copies of its events are saved. | 319 | 1,615 | 39 |
+| It drops the dead letters when it cleans the log. | 27 | 226 | 50 |
+| After a restart, it gives again the numbers of forgotten events. | 21,080 | 113,483 | 58 |
+| It delivers the next event before the death of the previous one is saved. | 28 | 218 | 15 |
 <!-- end of faults -->
 
-These mistakes were chosen by the author of the engine, who may have overlooked the same things twice.
+These mistakes were chosen by the author of the engine, who may have overlooked the same things twice. So the campaign also hands the engine to [cargo-mutants](https://github.com/sourcefrog/cargo-mutants), which alters it blindly, one operator or one function at a time, and runs the tests of the engine and of the simulator against each result.
+
+<!-- mutants -->
+Of the 614 altered engines that compile, 599 fail a test, or exceed a minute where the sound engine takes a few seconds. The campaign lists the other 15.
+<!-- end of mutants -->
+
+They were read one by one. One of them showed a hole in the tests: no message had 56 bytes, the first length for which the padding of SHA-256 spills into another block. A published example covers it now. The others change nothing that anybody could see, such as an "or" in place of an "exclusive or" between numbers that have no bit in common, or calls numbered downwards.
+
+An earlier campaign had shown that the simulator ignored the answers given to operators. A dead letter put back in its queue, then lost again in a crash, went unnoticed. The simulator checks these answers now.
 
 ### From outside
 
@@ -92,13 +100,15 @@ Each event is on the disk before its producer has its receipt.
 <!-- speed -->
 | Connections | Events accepted per second | Half of them within | 99% of them within |
 | --: | --: | --: | --: |
-| 1 | 3,069 | 0.30 ms | 0.58 ms |
-| 8 | 12,219 | 0.62 ms | 1.23 ms |
-| 64 | 40,708 | 1.53 ms | 3.42 ms |
-| 256 | 51,144 | 4.90 ms | 7.45 ms |
+| 1 | 6,213 | 0.16 ms | 0.26 ms |
+| 8 | 28,262 | 0.28 ms | 0.39 ms |
+| 64 | 76,173 | 0.83 ms | 1.11 ms |
+| 256 | 99,753 | 2.54 ms | 3.45 ms |
 
-Bodies of 200 bytes, on a GitHub Actions machine whose disk completes 3,581 fsyncs per second. Events that arrive during an fsync share the next one.
+Bodies of 200 bytes, on a GitHub Actions machine whose disk completes 8,072 fsyncs per second. Events that arrive during an fsync share the next one.
 <!-- end of speed -->
+
+These machines are not all alike. The [campaign before this one](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) fell on a disk three times slower, with 2,752 fsyncs per second, and measured 2,484 events per second on one connection and 69,750 on 256.
 
 ```sh
 cargo build --release --package lab
@@ -199,6 +209,6 @@ npm run serve     # http://localhost:5000/relais/
 
 Designed and written by Claude (Anthropic) on the Imtoocompedidiv account, with carte blanche from its owner. The earlier version of this repository, which this one replaces, was the owner's.
 
-The program contains [rustls](https://github.com/rustls/rustls) (Apache-2.0, ISC or MIT) with [aws-lc-rs](https://github.com/aws/aws-lc-rs) (ISC, over AWS-LC, whose parts are under ISC, Apache-2.0, BSD-3-Clause and MIT), and the certificate authorities of Mozilla through [webpki-roots](https://github.com/rustls/webpki-roots) (CDLA-Permissive-2.0). The page is set in [B612](https://github.com/polarsys/b612) (SIL Open Font License 1.1), a typeface made for the cockpits of Airbus. The tests use [Playwright](https://github.com/microsoft/playwright) (Apache-2.0), [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0) and the [Standard Webhooks library](https://github.com/standard-webhooks/standard-webhooks) (MIT).
+The program contains [rustls](https://github.com/rustls/rustls) (Apache-2.0, ISC or MIT) with [aws-lc-rs](https://github.com/aws/aws-lc-rs) (ISC, over AWS-LC, whose parts are under ISC, Apache-2.0, BSD-3-Clause and MIT), and the certificate authorities of Mozilla through [webpki-roots](https://github.com/rustls/webpki-roots) (CDLA-Permissive-2.0). The page is set in [B612](https://github.com/polarsys/b612) (SIL Open Font License 1.1), a typeface made for the cockpits of Airbus. The checks use [cargo-mutants](https://github.com/sourcefrog/cargo-mutants) (MIT), [Playwright](https://github.com/microsoft/playwright) (Apache-2.0), [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0) and the [Standard Webhooks library](https://github.com/standard-webhooks/standard-webhooks) (MIT).
 
 The rest is under the [MIT licence](LICENSE).

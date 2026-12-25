@@ -6,8 +6,9 @@ import { texts } from '../web/texts.js';
 
 const root = new URL('../', import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(`data/${name}.json`, root), 'utf8'));
-const data = Object.fromEntries(['bench', 'exhaustive', 'faults', 'kill', 'lives', 'plug', 'run'].map((name) => [name, read(name)]));
-const { bench, faults, lives, run } = data;
+const data = Object.fromEntries(['bench', 'exhaustive', 'faults', 'kill', 'lives', 'mutants', 'plug', 'run'].map((name) => [name, read(name)]));
+const { bench, faults, lives, mutants, run } = data;
+const noticed = mutants.caught + mutants.timeout;
 const check = process.argv.includes('--check');
 
 const table = (heads, alignments, rows) =>
@@ -18,11 +19,13 @@ const words = {
     faults: ['Mistake', 'Lives needed, median', 'at worst', 'Steps of the shortest life'],
     source: (date) => `Figures of the [campaign of ${date}](${run.url}), on machines of GitHub Actions, at commit \`${run.commit}\`.`,
     rate: (rate) => `The simulator lives ${rate} lives per second on the four threads of one of these machines.`,
+    mutants: (all, noticed, missed) => `Of the ${all} altered engines that compile, ${noticed} fail a test, or exceed a minute where the sound engine takes a few seconds. The campaign lists the other ${missed}.`,
   },
   fr: {
     faults: ['Erreur', 'Vies nécessaires, médiane', 'au pire', 'Étapes de la vie la plus courte'],
     source: (date) => `Chiffres de la [campagne du ${date}](${run.url}), sur des machines de GitHub Actions, au commit \`${run.commit}\`.`,
     rate: (rate) => `Le simulateur vit ${rate} vies par seconde sur les quatre fils d’exécution d’une de ces machines.`,
+    mutants: (all, noticed, missed) => `Sur les ${all} moteurs altérés qui se compilent, ${noticed} échouent à un test, ou dépassent une minute là où le moteur sain prend quelques secondes. La campagne donne la liste des ${missed} autres.`,
   },
 };
 
@@ -43,6 +46,7 @@ function blocks(lang) {
       ['---', '--:', '--:', '--:'],
       faults.map(({ fault, median, worst, steps }) => [t.faults[fault], count(median), count(worst), count(steps)]),
     ),
+    mutants: w.mutants(count(noticed + mutants.missed), count(noticed), count(mutants.missed)),
     speed: [
       table(
         t.speedColumns,
