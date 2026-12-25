@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use engine::{Random, Sabotage};
+use engine::{Random, Reply, Sabotage};
 use simulator::*;
 
 #[test]
@@ -30,6 +30,37 @@ fn lives_reach_everything_that_matters_and_keep_every_promise() {
     for (name, count) in tally.named() {
         assert!(count >= 100, "{name}: only {count} times");
     }
+}
+
+/// Two lives out of a hundred million in which the simulator accused the engine
+/// wrongly. A delivered event had been forgotten and sent again while the
+/// calendar went back, and the simulator still held it to the date of its
+/// former life.
+#[test]
+fn an_event_sent_again_after_it_was_forgotten_is_not_held_to_its_past() {
+    for seed in [5_010_035_111, 5_092_127_449] {
+        assert_eq!(live(seed, None).violation, None, "life {seed}");
+    }
+}
+
+/// Nor may its former life hide what becomes of it.
+#[test]
+fn an_event_sent_again_after_it_was_forgotten_must_be_delivered_again() {
+    let mut setup = Setup::small(1, None);
+    setup.config.retention = 0;
+    let mut promises = Promises::new(Arc::new(setup));
+    let accepted = |number| Reply::Accepted { number, again: false };
+    let id = |number| format!("evt_{number}");
+    promises.sent(0, 1);
+    promises.replied(0, &accepted(1), id, 2).unwrap();
+    promises.taken(0, "evt_1", 3).unwrap();
+    assert_eq!(promises.close(1), Ok(()));
+    promises.replied(0, &accepted(2), id, 4).unwrap();
+    // A late copy of the first call says nothing of the new event.
+    promises.taken(0, "evt_1", 5).unwrap();
+    assert_eq!(promises.close(1).unwrap_err().reason, "undelivered");
+    promises.taken(0, "evt_2", 6).unwrap();
+    assert_eq!(promises.close(1), Ok(()));
 }
 
 /// The rarer faults are left to `lab faults`.

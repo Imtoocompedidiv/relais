@@ -89,6 +89,8 @@ They were read one by one. One of them showed a hole in the tests: no message ha
 
 An earlier campaign had shown that the simulator ignored the answers given to operators. A dead letter put back in its queue, then lost again in a crash, went unnoticed. The simulator checks these answers now.
 
+[Another campaign](https://github.com/Imtoocompedidiv/relais/actions/runs/51809482138) accused the engine twice in a hundred million lives, and the simulator was the one at fault. An event delivered, then forgotten, that its producer sends again while the calendar goes back was judged on the dates of its former life. The same confusion could hide the loss of such an event. The simulator now starts from nothing at each new identifier, and those two lives have become [a test](crates/simulator/tests/lives.rs).
+
 ### From outside
 
 `tests/service.test.mjs` speaks to the real program through another implementation of HTTP and TLS, and checks its signatures with the official Standard Webhooks library. `tests/log.mjs` reads the log with nothing but the [description of its format](docs/format.md). `tests/page.test.mjs` runs the page in Chromium, Firefox and WebKit, at 1440 and 390 pixels wide, with the mouse and with the keyboard, and looks for accessibility defects with axe.
@@ -108,7 +110,7 @@ Each event is on the disk before its producer has its receipt.
 Bodies of 200 bytes, on a GitHub Actions machine whose disk completes 8,072 fsyncs per second. Events that arrive during an fsync share the next one.
 <!-- end of speed -->
 
-These machines are not all alike. The [campaign before this one](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) fell on a disk three times slower, with 2,752 fsyncs per second, and measured 2,484 events per second on one connection and 69,750 on 256.
+These machines are not all alike. [An earlier campaign](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) fell on a disk three times slower, with 2,752 fsyncs per second, and measured 2,484 events per second on one connection and 69,750 on 256.
 
 ```sh
 cargo build --release --package lab

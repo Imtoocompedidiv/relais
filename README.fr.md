@@ -89,6 +89,8 @@ Ils ont été lus un par un. L'un d'eux a montré un trou dans les tests : aucun
 
 Une campagne antérieure avait montré que le simulateur ignorait les réponses données aux opérateurs. Une lettre morte remise dans sa file, puis perdue de nouveau dans une panne, passait inaperçue. Le simulateur vérifie maintenant ces réponses.
 
+Une [autre campagne](https://github.com/Imtoocompedidiv/relais/actions/runs/51809482138) a accusé le moteur deux fois en cent millions de vies, et c'est le simulateur qui avait tort. Un événement livré puis oublié, que son producteur renvoie pendant que le calendrier recule, était jugé sur les dates de sa vie précédente. La même confusion pouvait cacher la perte d'un tel événement. Le simulateur repart maintenant de zéro à chaque nouvel identifiant, et ces deux vies sont devenues [un test](crates/simulator/tests/lives.rs).
+
 ### Vu de l'extérieur
 
 `tests/service.test.mjs` parle au vrai programme avec une autre implémentation de HTTP et de TLS, et vérifie ses signatures avec la bibliothèque officielle de Standard Webhooks. `tests/log.mjs` lit le journal à partir de la seule [description de son format](docs/format.md). `tests/page.test.mjs` fait tourner la page dans Chromium, Firefox et WebKit, à 1440 et 390 pixels de large, à la souris et au clavier, et y cherche les défauts d'accessibilité avec axe.
@@ -108,7 +110,7 @@ Chaque événement est sur le disque avant que son producteur ait son reçu.
 Corps de 200 octets, sur une machine de GitHub Actions dont le disque termine 8 072 fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.
 <!-- end of speed -->
 
-Ces machines ne se valent pas toutes. La [campagne précédente](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) est tombée sur un disque trois fois plus lent, à 2 752 fsync par seconde, et a mesuré 2 484 événements par seconde sur une connexion et 69 750 sur 256.
+Ces machines ne se valent pas toutes. Une [campagne antérieure](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) est tombée sur un disque trois fois plus lent, à 2 752 fsync par seconde, et a mesuré 2 484 événements par seconde sur une connexion et 69 750 sur 256.
 
 ```sh
 cargo build --release --package lab

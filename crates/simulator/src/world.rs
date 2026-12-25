@@ -462,12 +462,12 @@ impl World {
                 let again = self.promises.facts[event as usize].taken.is_some();
                 self.tally.repeated_deliveries += again as u64;
                 self.tell(Fact::Taken { event, again });
-                let verdict = self.promises.taken(event, self.step);
+                let verdict = self.promises.taken(event, &delivery.id, self.step);
                 self.judge(verdict);
                 Outcome::Delivered
             }
             Mood::Well | Mood::Refusing => {
-                self.promises.turned_down(event);
+                self.promises.turned_down(event, &delivery.id);
                 self.tell(Fact::TurnedDown { event });
                 Outcome::Refused { retry_after: None }
             }

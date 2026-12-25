@@ -34,13 +34,17 @@ pub struct Violation {
     pub reason: &'static str,
 }
 
-/// What the outside world knows of one event.
+/// What the outside world knows of one event. The service forgets a delivered
+/// event after a time. If its producer sends it again, it gets a new identifier
+/// and everything the service promises starts over.
 #[derive(Clone, Default)]
 pub struct Facts {
     /// Steps at which its producer first sent it and first held a receipt.
     pub sent: Option<u32>,
     pub acknowledged: Option<u32>,
     pub id: Option<String>,
+    /// Its producer has had an answer, under this identifier or an earlier one.
+    answered: bool,
     /// Step at which its destination first took it, and how many times it did.
     pub taken: Option<u32>,
     pub times: u32,
@@ -106,6 +110,7 @@ impl Promises {
             Reply::Accepted { number, again } => {
                 self.identify(event, &id(*number))?;
                 let facts = &mut self.facts[event as usize];
+                facts.answered = true;
                 facts.acknowledged.get_or_insert(step);
                 if !again && std::mem::replace(&mut facts.new, true) {
                     return broken(Promise::Honest, event, "new-twice");
@@ -135,7 +140,13 @@ impl Promises {
         if facts.id.is_some() && !forgettable {
             return broken(Promise::Unique, event, "two-ids");
         }
-        (facts.id, facts.number, facts.settled, facts.new) = (Some(id.into()), None, None, false);
+        *facts = Facts {
+            id: Some(id.into()),
+            sent: facts.sent,
+            since: facts.since,
+            answered: facts.answered,
+            ..Facts::default()
+        };
         Ok(())
     }
 
@@ -158,7 +169,10 @@ impl Promises {
     }
 
     /// The destination takes the event.
-    pub fn taken(&mut self, event: u8, step: u32) -> Verdict {
+    pub fn taken(&mut self, event: u8, id: &str, step: u32) -> Verdict {
+        if !self.current(event, id) {
+            return Ok(());
+        }
         let destination = self.setup.events[event as usize].destination;
         self.facts[event as usize].times += 1;
         let Some(sent) =
@@ -177,8 +191,13 @@ impl Promises {
         Ok(())
     }
 
-    pub fn turned_down(&mut self, event: u8) {
-        self.facts[event as usize].turned_down += 1;
+    pub fn turned_down(&mut self, event: u8, id: &str) {
+        self.facts[event as usize].turned_down += self.current(event, id) as u32;
+    }
+
+    /// False for a call that speaks of an event since forgotten and sent again.
+    fn current(&self, event: u8, id: &str) -> bool {
+        self.facts[event as usize].id.as_deref() == Some(id)
     }
 
     pub fn told(&mut self, date: u64) {
@@ -267,7 +286,7 @@ impl Promises {
             if facts.replay.as_ref().is_some_and(|replay| replay.run == run && !replay.answered) {
                 return broken(Promise::Available, k as u8, "unanswered");
             }
-            if facts.acknowledged.is_none() && facts.sent.is_some() {
+            if !facts.answered && facts.sent.is_some() {
                 return broken(Promise::Available, k as u8, "unanswered");
             }
             if facts.acknowledged.is_some() && facts.taken.is_none() && facts.stage != Some(Stage::Dead) {
