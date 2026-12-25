@@ -302,7 +302,7 @@ mod tests {
         Record::Delivered { number: 1 << 40 },
         Record::Dead { number: 5 },
         Record::Replayed { number: 5, turn: 8, date: 9 },
-        Record::Settled { number: 5, date: 9, destination: "", key: [1; 16], digest: [2; 16] },
+        Record::Settled { number: 5, date: 9, destination: "shop", key: [1; 16], digest: [2; 16] },
         Record::Trim { first: 4 },
     ];
 
@@ -329,7 +329,7 @@ mod tests {
     fn announced_sizes_are_true() {
         let event = written(&RECORDS[2]);
         assert_eq!(event_size("shop".len(), 5, 2), event.len());
-        assert_eq!(settled_size(0), written(&RECORDS[7]).len());
+        assert_eq!(settled_size("shop".len()), written(&RECORDS[7]).len());
     }
 
     #[test]

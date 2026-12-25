@@ -135,7 +135,7 @@ export const texts = {
     promiseTitle: 'What is promised',
     promises: [
       'An event that has its receipt is delivered at least once, or waits among the dead letters if its destination refuses it too often or stays silent for three days.',
-      'Each destination receives its events in the order in which they were accepted, dead letters excepted.',
+      'The first deliveries to each destination follow the order in which its events were accepted, dead letters excepted.',
       'Two requests with the same idempotency key make one event, for at least a day after its delivery. If an event is delivered twice, it bears the same identifier both times.',
       'After any crash, the program starts again on its own. If the disk has lost something that it had confirmed, the program says so and refuses to start.',
     ],
@@ -314,7 +314,7 @@ export const texts = {
     promiseTitle: 'Ce qui est promis',
     promises: [
       'Un événement qui a son reçu est livré au moins une fois, ou attend parmi les lettres mortes si sa destination le refuse trop souvent ou se tait trois jours durant.',
-      'Chaque destination reçoit ses événements dans l’ordre où ils ont été acceptés, lettres mortes exceptées.',
+      'Les premières livraisons à chaque destination suivent l’ordre dans lequel ses événements ont été acceptés, lettres mortes exceptées.',
       'Deux demandes portant la même clé d’idempotence font un seul événement, pendant au moins un jour après sa livraison. Un événement livré deux fois porte le même identifiant les deux fois.',
       'Après n’importe quel arrêt brutal, le programme redémarre seul. Si le disque a perdu quelque chose qu’il avait confirmé, le programme le dit et refuse de démarrer.',
     ],
