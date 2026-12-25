@@ -1,0 +1,19 @@
+[package]
+name = "relais"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Webhook delivery service that survives crashes"
+
+[features]
+# Adds a `fault` setting that breaks the engine on purpose. For the ordeals of
+# the workbench only: the released program does not contain the faults.
+sabotage = ["engine/sabotage"]
+
+[dependencies]
+engine = { path = "../engine" }
+# TLS for https destinations. The only outside code in the program: everything
+# else needs nothing beyond the standard library.
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+webpki-roots = "1.0.12"
