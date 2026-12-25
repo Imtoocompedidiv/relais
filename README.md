@@ -12,7 +12,7 @@ A *relais* is an electrical relay, and also the inn where mail coaches changed h
 
 ## What it promises
 
-- **At least once.** An event that has its receipt is delivered at least once, or waits among the dead letters if its destination keeps refusing it. From there an operator can send it again.
+- **At least once.** An event that has its receipt is delivered at least once, or waits among the dead letters if its destination refuses it too often or stays silent for three days. From there an operator can send it again.
 - **In order.** Each destination receives its events for the first time in the order in which they were accepted, dead letters excepted.
 - **One key, one event.** Two requests with the same idempotency key make one event, for at least a day after its delivery (`retention` changes this). If an event is delivered twice, it bears the same `webhook-id` both times, so its destination can tell.
 - **Never silently.** After any crash the program starts again on its own. If the disk has lost something that it had confirmed, the program says what is missing and refuses to start.
@@ -108,7 +108,7 @@ cargo build --release --package relais
 
 ## Run it
 
-With Rust 1.97 or later. The first line gives a program of about 3 MB.
+With a recent Rust (the figures of this page come from 1.97). The first line gives a program of about 3 MB.
 
 ```sh
 cargo build --release --package relais
@@ -172,11 +172,11 @@ With Rust, its `wasm32-unknown-unknown` target, and Node 22 or later.
 ```sh
 npm ci
 npm run build     # compiles the engine to WebAssembly and gathers the page in site/
-npm run serve     # http://localhost:5000/relais/
 cargo test --release
 cargo build --release --package lab && cargo build --release --package relais
 npm test          # BROWSERS=chromium if the others are not installed
 ./target/release/lab life 421   # tells one life, step by step
+npm run serve     # http://localhost:5000/relais/
 ```
 
 `crates/lab` holds the commands of the tables above. `node scripts/collect.mjs RUN` takes the figures of a campaign, and `node scripts/readme.mjs` writes them in this file.

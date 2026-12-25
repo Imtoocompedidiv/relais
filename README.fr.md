@@ -12,7 +12,7 @@ Un relais est un composant électrique, et c'est aussi l'auberge où les malles-
 
 ## Ce qu'il promet
 
-- **Au moins une fois.** Un événement qui a son reçu est livré au moins une fois, ou attend parmi les lettres mortes si sa destination continue de le refuser. Un opérateur peut alors le renvoyer.
+- **Au moins une fois.** Un événement qui a son reçu est livré au moins une fois, ou attend parmi les lettres mortes si sa destination le refuse trop souvent ou se tait trois jours durant. Un opérateur peut alors le renvoyer.
 - **Dans l'ordre.** Chaque destination reçoit ses événements pour la première fois dans l'ordre où ils ont été acceptés, lettres mortes exceptées.
 - **Une clé, un événement.** Deux demandes portant la même clé d'idempotence font un seul événement, pendant au moins un jour après sa livraison (le réglage `retention` change cette durée). Un événement livré deux fois porte le même `webhook-id` les deux fois, et sa destination peut donc le reconnaître.
 - **Jamais en silence.** Après n'importe quel arrêt brutal, le programme redémarre seul. Si le disque a perdu quelque chose qu'il avait confirmé, le programme dit ce qui manque et refuse de démarrer.
@@ -108,7 +108,7 @@ cargo build --release --package relais
 
 ## S'en servir
 
-Avec Rust 1.97 ou plus récent. La première ligne donne un programme d'environ 3 Mo.
+Avec un Rust récent (les chiffres de cette page viennent de la version 1.97). La première ligne donne un programme d'environ 3 Mo.
 
 ```sh
 cargo build --release --package relais
@@ -172,11 +172,11 @@ Avec Rust, sa cible `wasm32-unknown-unknown`, et Node 22 ou plus récent.
 ```sh
 npm ci
 npm run build     # compile le moteur en WebAssembly et rassemble la page dans site/
-npm run serve     # http://localhost:5000/relais/
 cargo test --release
 cargo build --release --package lab && cargo build --release --package relais
 npm test          # BROWSERS=chromium si les autres ne sont pas installés
 ./target/release/lab life 421   # raconte une vie, étape par étape
+npm run serve     # http://localhost:5000/relais/
 ```
 
 `crates/lab` contient les commandes des tableaux ci-dessus. `node scripts/collect.mjs RUN` prend les chiffres d'une campagne, et `node scripts/readme.mjs` les écrit dans ce fichier.
