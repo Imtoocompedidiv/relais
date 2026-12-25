@@ -61,7 +61,7 @@ fn secret(random: &mut Random) -> Vec<u8> {
     (0..24).map(|_| random.word() as u8).collect()
 }
 
-const PLACES: [&str; 3] = ["shop", "bank", "post"];
+const PLACES: [&str; 3] = ["bank", "post", "shop"];
 
 fn destinations(count: u8, random: &mut Random) -> Vec<Destination> {
     PLACES[..count as usize]

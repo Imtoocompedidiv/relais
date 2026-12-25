@@ -68,6 +68,9 @@ pub fn kill(options: &mut Options) -> Result<(), String> {
     let (mut early, mut unfinished) = (0, 0);
     let start = Instant::now();
     for round in 0..kills {
+        if round > 0 && round % 500 == 0 {
+            eprintln!("{round} kills in {} s", start.elapsed().as_secs());
+        }
         let mut service = Program::start(&program, &settings)?;
         // One in five dies while it starts, or even before.
         if random.once_in(5) {

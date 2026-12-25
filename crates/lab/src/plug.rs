@@ -95,6 +95,9 @@ pub fn plug(options: &mut Options) -> Result<(), String> {
     let mut unfinished = 0;
     let start = Instant::now();
     for round in 0..cuts {
+        if round > 0 && round % 50 == 0 {
+            eprintln!("{round} power cuts in {} s", start.elapsed().as_secs());
+        }
         let after = |error: String| format!("after {round} power cuts, {error}");
         let machine = Machine::boot(&image, &place)?;
         let mut service = Program::start(&program, &settings)?;

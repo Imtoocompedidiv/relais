@@ -53,6 +53,7 @@ jobs:
   ordeal:
     name: The real program, killed and unplugged
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal
@@ -70,9 +71,8 @@ jobs:
         run: ./target/release/lab kill --kills 300 --program target/release/relais-with-faults --fault MissingSync
       - name: It does not survive power cuts
         run: |
-          if ./target/release/lab plug --cuts 20 --program target/release/relais-with-faults --fault MissingSync; then
-            echo "The loss went unnoticed"; exit 1
-          fi
+          ./target/release/lab plug --cuts 20 --program target/release/relais-with-faults --fault MissingSync 2>&1 | tee out || true
+          grep --quiet "is forgotten" out
       - name: Speed
         run: ./target/release/lab bench --write results/bench.json
       - uses: actions/upload-artifact@v7

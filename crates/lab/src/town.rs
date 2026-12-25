@@ -14,6 +14,11 @@ use relais::http::{Head, Request, Response, converse};
 pub const TOKEN: &str = "a-token-for-the-ordeals-only";
 pub const DESTINATIONS: usize = 3;
 
+/// Producers wait when so many events are still to be delivered. Without this
+/// they would go faster than destinations that refuse one call in ten, and each
+/// start would have a longer log to read than the one before.
+const BACKLOG: u64 = 200;
+
 /// One event as the outside world knows it. Instants are ticks of a common
 /// counter, which orders what happens in different threads.
 #[derive(Clone, Default)]
@@ -39,6 +44,9 @@ pub struct Town {
     address: Mutex<Option<SocketAddr>>,
     notes: Mutex<Notes>,
     clock: AtomicU64,
+    /// Events sent for the first time, and taken for the first time.
+    sent: AtomicU64,
+    taken: AtomicU64,
     /// Producers start no new event.
     pub closing: AtomicBool,
     pub destination: SocketAddr,
@@ -64,6 +72,8 @@ impl Town {
             address: Mutex::default(),
             notes: Mutex::default(),
             clock: AtomicU64::new(1),
+            sent: AtomicU64::new(0),
+            taken: AtomicU64::new(0),
             closing: AtomicBool::new(false),
             destination: listener.local_addr().expect("just bound"),
         });
@@ -98,9 +108,15 @@ impl Town {
     fn produce(&self, producer: usize) {
         let mut line = None;
         for rank in 0.. {
+            while self.sent.load(Ordering::SeqCst) > self.taken.load(Ordering::SeqCst) + BACKLOG
+                && !self.closing.load(Ordering::SeqCst)
+            {
+                std::thread::sleep(Duration::from_millis(1));
+            }
             if self.closing.load(Ordering::SeqCst) {
                 return;
             }
+            self.sent.fetch_add(1, Ordering::SeqCst);
             let key = format!("{producer}-{rank}");
             let destination = (producer + rank) % DESTINATIONS;
             let known = Known { destination, sent: self.tick(), ..Known::default() };
@@ -199,7 +215,9 @@ impl Town {
             let mut notes = self.notes.lock().unwrap();
             match notes.events.get_mut(&key) {
                 Some(known) if text == body(&key) && request.path == format!("/{}", known.destination) => {
-                    known.first_taken.get_or_insert(now);
+                    if known.first_taken.replace(known.first_taken.unwrap_or(now)).is_none() {
+                        self.taken.fetch_add(1, Ordering::SeqCst);
+                    }
                     known.times += 1;
                     false
                 }
