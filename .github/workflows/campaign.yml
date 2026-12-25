@@ -1,0 +1,82 @@
+# The long version of the checks that every push goes through: other lives each
+# time, more kills, more power cuts, and automatic mutations of the engine. The
+# figures of the README files come from here: `node scripts/collect.mjs RUN`.
+name: Campaign
+
+on:
+  schedule:
+    - cron: '20 3 * * 0'
+  workflow_dispatch:
+  # To try a change of this file.
+  push:
+    paths: [.github/workflows/campaign.yml]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: 1.97.1
+
+jobs:
+  lives:
+    name: 25 million lives, part ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --package lab
+      - run: ./target/release/lab lives --from $((GITHUB_RUN_NUMBER * 1000000000 + ${{ matrix.part }} * 25000000)) --count 25000000 --write lives.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lives-${{ matrix.part }}
+          path: lives.json
+
+  ordeal:
+    name: Faults, kills, power cuts and speed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --package lab
+      - run: cargo build --release --package relais
+      - run: mkdir results
+      - run: ./target/release/lab faults --campaigns 100 --write results/faults.json
+      - run: ./target/release/lab kill --kills 20000 --seed $GITHUB_RUN_NUMBER --write results/kill.json
+      - run: ./target/release/lab plug --cuts 1000 --seed $GITHUB_RUN_NUMBER --write results/plug.json
+      - run: ./target/release/lab bench --seconds 10 --write results/bench.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ordeal
+          path: results
+
+  mutants:
+    name: Automatic mutations, part ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      # Survivors are listed, and do not fail the campaign: many of them change
+      # nothing that anybody could notice.
+      - run: cargo mutants --package engine --test-package engine,simulator --profile release --shard ${{ matrix.part }}/8 --baseline skip --timeout 300 --in-place || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mutants-${{ matrix.part }}
+          path: mutants.out/*.txt

@@ -83,8 +83,9 @@ fn every_power_cut_of_some_small_lives_is_survived() {
             story.push(action);
         }
     }
-    println!("{cuts} power cuts");
-    assert!(cuts > 10_000, "only {cuts} power cuts were tried");
+    // The figure that the page and the README files give.
+    let published = include_str!("../../../data/exhaustive.json");
+    assert_eq!(published.trim(), format!("{{ \"cuts\": {cuts} }}"));
 }
 
 fn try_every_cut(setup: &Arc<Setup>, world: &World, story: &[Action], cuts: &mut u64) {
