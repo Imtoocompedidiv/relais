@@ -28,10 +28,14 @@ pub struct Life {
 
 /// The life of a number.
 pub fn live(seed: u64, sabotage: Option<Sabotage>) -> Life {
-    let setup = Arc::new(Setup::draw(seed, sabotage));
+    live_in(&Arc::new(Setup::draw(seed, sabotage)), seed)
+}
+
+/// The life of a number in given circumstances.
+pub fn live_in(setup: &Arc<Setup>, seed: u64) -> Life {
     let mut random = Random::new(!seed);
     let length = setup.weather.length;
-    run(&setup, |world| if world.step < length { draw(world, &mut random) } else { calm(world) })
+    run(setup, |world| if world.step < length { draw(world, &mut random) } else { calm(world) })
 }
 
 /// Lives again what is written, skips what no longer makes sense, and lets calm

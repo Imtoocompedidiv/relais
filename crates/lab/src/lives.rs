@@ -92,6 +92,16 @@ pub fn lives(options: &mut Options) -> Outcome {
     if failures.is_empty() { Ok(()) } else { Err(format!("{} lives broke a promise", failures.len())) }
 }
 
+/// One number for many lives. The WebAssembly build must find the same one.
+pub fn digest(options: &mut Options) -> Outcome {
+    let from: u64 = options.get("from", 0)?;
+    let count: u64 = options.get("count", 5000)?;
+    options.done()?;
+    let fold = |sum: u64, seed| sum.rotate_left(7) ^ live(seed, None).digest;
+    println!("{:016x}", (from..from + count).fold(0, fold));
+    Ok(())
+}
+
 pub fn life(options: &mut Options) -> Outcome {
     let seed = options.word().ok_or("which life?")?.parse().map_err(|_| "a life is a number")?;
     let sabotage = options.text("fault").map(|name| sabotage(&name)).transpose()?;

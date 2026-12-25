@@ -82,7 +82,7 @@ impl Disk {
         self.queue.clear();
         match &order {
             DiskOp::Write { segment, offset, bytes } => {
-                let part = &bytes[..kept as usize % (bytes.len() + 1)];
+                let part = &bytes[..(kept % (bytes.len() as u64 + 1)) as usize];
                 self.write(*segment, *offset as usize, part);
             }
             DiskOp::Sync { segment } => {

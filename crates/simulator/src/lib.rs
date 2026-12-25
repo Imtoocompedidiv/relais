@@ -12,7 +12,8 @@ mod world;
 
 pub use action::{Action, Kind, Label, Mood, read_actions, write_actions};
 pub use disk::{Disk, Fate, File, Naming};
-pub use life::{Life, calm, draw, live, live_and_shrink, replay};
+pub use life::{Life, calm, draw, live, live_and_shrink, live_in, replay};
 pub use promises::{Facts, Promise, Promises, Violation};
 pub use setup::{Planned, Setup, Weather, letter};
+pub use shrink::shrink;
 pub use world::{Fact, Message, Tally, World};

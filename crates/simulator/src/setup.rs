@@ -137,7 +137,9 @@ impl Setup {
     /// A life small enough to be looked at: a few short events, small sectors.
     pub fn small(seed: u64, sabotage: Option<Sabotage>) -> Self {
         let random = &mut Random::new(seed);
-        let count = 3 + random.under(4) as u8;
+        // Half of these lives show several segments, and their cleaning.
+        let narrow = random.once_in(2);
+        let count = if narrow { 6 + random.under(5) } else { 3 + random.under(4) } as u8;
         let events = (0..count).map(|event| Planned {
             producer: random.under(2) as u8,
             destination: random.under(2) as u8,
@@ -146,11 +148,9 @@ impl Setup {
             poison: false,
         });
         let events = events.collect();
-        // Half of these lives show several segments, and their cleaning.
-        let narrow = random.once_in(2);
         let config = Config {
             destinations: destinations(2, random),
-            segment_bytes: if narrow { 240 } else { 1 << 20 },
+            segment_bytes: if narrow { 160 } else { 1 << 20 },
             log_bytes: 1 << 20,
             memory_bytes: 10_000,
             body_bytes: 1000,
@@ -165,7 +165,7 @@ impl Setup {
         };
         let mut some = |weight: u32| if random.once_in(2) { 0 } else { weight };
         let weather = Weather {
-            length: 60,
+            length: if narrow { 160 } else { 60 },
             submit: 20,
             disk: 60,
             arrive: 40,

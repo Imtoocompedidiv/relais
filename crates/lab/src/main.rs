@@ -19,6 +19,8 @@ lab faults [--campaigns N] [--threads N] [--only NAME] [--write FILE]
     the simulator needs to notice.
 lab life SEED [--fault NAME]
     Tells one life, then the shortest one that fails in the same way.
+lab digest [--from N] [--count N]
+    Folds so many lives into one number.
 lab kill [--kills N] [--seed N] [--program FILE] [--fault NAME] [--dir DIR] [--write FILE]
     Kills the real program so many times while it works, and checks its promises.
 lab plug [--cuts N] [--seed N] [--program FILE] [--fault NAME] [--dir DIR] [--write FILE]
@@ -32,6 +34,7 @@ fn main() {
         Some("lives") => lives::lives(&mut options),
         Some("faults") => lives::faults(&mut options),
         Some("life") => lives::life(&mut options),
+        Some("digest") => lives::digest(&mut options),
         Some("kill") => kill::kill(&mut options),
         Some("plug") => plug::plug(&mut options),
         Some("bench") => bench::bench(&mut options),
