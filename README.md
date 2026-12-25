@@ -163,7 +163,8 @@ There is no way to stop the program gently, because it does not need one: kill i
 - The service listens in plain HTTP. Put it behind a proxy, or keep it on the local network. Every producer shares the same token.
 - `Retry-After` is understood in seconds, and its form with a date is ignored.
 - All events are kept in an index in memory, with or without their bodies.
-- The simulated life of a program is a finite sample. A hundred million lives without a broken promise prove nothing about the next one.
+- Power cuts are tried on Linux with ext4 only. The program also runs on Windows, which offers no way to save the name of a new file on request: there, that part of the guarantee rests on NTFS.
+- Simulated lives are a finite sample. A hundred million lives without a broken promise prove nothing about the next one.
 
 ## Build the page and run the tests
 

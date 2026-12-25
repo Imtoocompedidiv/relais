@@ -1,5 +1,6 @@
 // The page in real browsers, wide and narrow, with the mouse and the keyboard.
 // BROWSERS chooses them, CHROMIUM gives the path of a browser already installed.
+// PICTURES names a folder that receives a picture of every state looked at.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -57,6 +58,8 @@ for (const name of names) {
     async function check(page, state) {
       const { scroll, wide } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, wide: innerWidth }));
       assert.ok(scroll <= wide, `${state}: the page is ${scroll} px wide in a window of ${wide}`);
+      const picture = `${process.env.PICTURES}/${name}-${wide}-${state}.png`;
+      if (process.env.PICTURES) await page.screenshot({ path: picture, fullPage: true });
       await page.evaluate(axe);
       const { violations } = await page.evaluate(() => window.axe.run());
       assert.deepEqual(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`), [], state);

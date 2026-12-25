@@ -79,6 +79,11 @@ jobs:
         env:
           # Firefox wants a home that belongs to its user.
           HOME: /root
+          PICTURES: pictures
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: pictures
 
   lives:
     name: Simulated lives

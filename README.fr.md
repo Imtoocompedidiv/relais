@@ -163,6 +163,7 @@ Il n'existe pas de façon douce d'arrêter le programme, parce qu'il n'en a pas 
 - Le service écoute en HTTP simple. Placez-le derrière un proxy, ou gardez-le sur le réseau local. Tous les producteurs partagent le même jeton.
 - `Retry-After` est compris en secondes, et sa forme avec une date est ignorée.
 - Tous les événements sont gardés dans un index en mémoire, avec ou sans leur corps.
+- Les coupures de courant ne sont essayées que sous Linux, avec ext4. Le programme tourne aussi sous Windows, qui n'offre aucun moyen d'enregistrer sur demande le nom d'un nouveau fichier : là, cette part de la garantie repose sur NTFS.
 - Des vies simulées restent un échantillon fini. Cent millions de vies sans promesse rompue ne prouvent rien de la suivante.
 
 ## Construire la page et lancer les tests
