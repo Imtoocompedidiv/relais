@@ -77,7 +77,7 @@ jobs:
       # nothing that anybody could notice. 2 means survivors, 3 means timeouts.
       - run: |
           code=0
-          cargo mutants --package engine --test-package engine,simulator --profile release --shard ${{ matrix.part }}/8 --timeout 300 --in-place || code=$?
+          cargo mutants --package engine --test-package engine,simulator --profile release --shard ${{ matrix.part }}/8 --timeout 60 --in-place || code=$?
           [[ $code == 0 || $code == 2 || $code == 3 ]]
       - uses: actions/upload-artifact@v7
         with:
