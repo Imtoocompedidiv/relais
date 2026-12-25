@@ -19,7 +19,7 @@ pub mod sign;
 
 pub use config::{Config, Destination, Sabotage};
 pub use crc::crc32c;
-pub use engine::{Circuit, Engine, LaneView, Phase, Stage, Status, Totals};
+pub use engine::{Circuit, Engine, LaneView, Phase, Stage, Status};
 pub use io::{Attempt, Client, Delivery, DiskOp, Halt, Input, Now, Outcome, Output, Reading, Reply};
 pub use random::Random;
 pub use recovery::{Cut, Report, walk, witness};

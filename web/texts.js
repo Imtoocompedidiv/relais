@@ -29,7 +29,6 @@ export const texts = {
     destinations: 'Destinations',
     sender: (rank) => `Shop ${rank + 1}`,
     places: ['Bank', 'Post'],
-    onTheWay: 'On the way',
     wire: { request: 'request', receipt: 'receipt', call: 'delivery', answer: 'answer' },
     toSend: 'to send',
     waiting: 'sent, no receipt yet',
@@ -174,7 +173,7 @@ export const texts = {
       ],
     },
     controlNote:
-      'The last two are worth comparing. A version that never calls fsync survives hundreds of SIGKILLs, because the system still holds what the dead process had written. It loses events at the first power cuts.',
+      'The last two are worth comparing. A version that never calls fsync survives hundreds of SIGKILLs, because the system still holds what the dead process had written. At the first power cuts, it loses events or whole files of its log.',
     speedTitle: 'Speed, every fsync included',
     speedColumns: ['Connections', 'Events accepted per second', 'Half of them within', '99% of them within'],
     speedNote: ({ fsyncs_per_second, body_bytes }, f) =>
@@ -209,7 +208,6 @@ export const texts = {
     destinations: 'Destinations',
     sender: (rank) => `Boutique ${rank + 1}`,
     places: ['Banque', 'Poste'],
-    onTheWay: 'En chemin',
     wire: { request: 'demande', receipt: 'reçu', call: 'livraison', answer: 'réponse' },
     toSend: 'à envoyer',
     waiting: 'envoyée, pas encore de reçu',
@@ -354,7 +352,7 @@ export const texts = {
       ],
     },
     controlNote:
-      'Les deux dernières méritent d’être comparées. Une version qui n’appelle jamais fsync survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Elle perd des événements dès les premières coupures de courant.',
+      'Les deux dernières méritent d’être comparées. Une version qui n’appelle jamais fsync survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Dès les premières coupures, elle perd des événements ou des fichiers entiers de son journal.',
     speedTitle: 'Vitesse, chaque fsync compris',
     speedColumns: ['Connexions', 'Événements acceptés par seconde', 'La moitié en moins de', '99 % en moins de'],
     speedNote: ({ fsyncs_per_second, body_bytes }, f) =>

@@ -134,17 +134,6 @@ pub enum Phase {
     Halted,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct Totals {
-    /// Bytes of the log, and bytes of it that are still useful.
-    pub log: u64,
-    pub live: u64,
-    /// Position up to which the engine believes the log durable, and its end.
-    pub durable: u64,
-    pub end: u64,
-    pub events: usize,
-}
-
 impl Engine {
     /// `seed` decides the jitter, and the identity of the log if it is new.
     pub fn new(config: Config, seed: u64) -> Self {
@@ -323,14 +312,9 @@ impl Engine {
         }
     }
 
-    pub fn totals(&self) -> Totals {
-        Totals {
-            log: self.journal.log_bytes(),
-            live: self.live,
-            durable: self.journal.durable,
-            end: self.journal.position(),
-            events: self.events.len(),
-        }
+    /// How many events the engine still knows, delivered ones included.
+    pub fn event_count(&self) -> usize {
+        self.events.len()
     }
 
     /// What recovery found. Empty until it is over.

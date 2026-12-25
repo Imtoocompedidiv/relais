@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use engine::record::Record;
-use engine::{Circuit, Stage, walk, witness};
+use engine::{Stage, walk, witness};
 use simulator::{Fact, Kind, Mood, Naming, World, letter};
 
 /// Comma-separated values between two brackets.
@@ -22,11 +22,9 @@ fn or_null(value: Option<impl std::fmt::Display>) -> String {
 
 pub fn snapshot(world: &World) -> String {
     let letters = letters(world);
-    let totals = world.engine.totals();
     let report = world.engine.report();
-    let cut = report.cut.as_ref().map(|cut| {
-        format!("{{\"segment\":{},\"offset\":{},\"bytes\":{}}}", cut.segment, cut.offset, cut.bytes)
-    });
+    let cut =
+        report.cut.as_ref().map(|cut| format!("{{\"segment\":{},\"bytes\":{}}}", cut.segment, cut.bytes));
     let violation = world.violation.map(|violation| {
         let event = violation.event.map(|event| quoted(letter(event)));
         let (promise, reason) = (quoted(format!("{:?}", violation.promise)), quoted(violation.reason));
@@ -37,26 +35,19 @@ pub fn snapshot(world: &World) -> String {
         quoted(text.split([' ', '(']).next().unwrap_or_default())
     });
     format!(
-        "{{\"step\":{},\"on\":{},\"dark\":{},\"ready\":{},\"over\":{},\"sector\":{},\"durable\":{},\"end\":{},\
-         \"halt\":{},\"violation\":{},\"digest\":\"{:016x}\",\
-         \"report\":{{\"segments\":{},\"records\":{},\"cut\":{},\"unopened\":{},\"rewritten\":{}}},\
+        "{{\"on\":{},\"dark\":{},\"ready\":{},\"over\":{},\"sector\":{},\"halt\":{},\"violation\":{},\
+         \"report\":{{\"records\":{},\"cut\":{},\"unopened\":{}}},\
          \"events\":{},\"lanes\":{},\"wire\":{},\"queue\":{},\"files\":{},\"stakes\":{},\"facts\":{}}}",
-        world.step,
         world.on,
         world.dark,
         world.ready(),
         world.over,
         world.setup.sector,
-        totals.durable,
-        totals.end,
         or_null(halt),
         or_null(violation),
-        world.digest,
-        report.segments,
         report.records,
         or_null(cut),
         report.unopened,
-        report.rewritten,
         events(world),
         lanes(world),
         wire(world),
@@ -99,7 +90,7 @@ fn events(world: &World) -> String {
         });
         format!(
             "{{\"letter\":\"{}\",\"producer\":{},\"destination\":{},\"sent\":{},\"accepted\":{},\"held\":{},\
-             \"taken\":{},\"refused\":{},\"stage\":{},\"number\":{}}}",
+             \"taken\":{},\"stage\":{},\"number\":{}}}",
             letter(rank as u8),
             planned.producer,
             planned.destination,
@@ -107,7 +98,6 @@ fn events(world: &World) -> String {
             facts.acknowledged.is_some(),
             world.received[rank],
             facts.times,
-            facts.turned_down,
             or_null(stage),
             or_null(number),
         )
@@ -115,32 +105,15 @@ fn events(world: &World) -> String {
 }
 
 fn lanes(world: &World) -> String {
-    let views: Vec<_> = world.engine.lanes().collect();
-    list(world.setup.config.destinations.iter().zip(&world.moods).enumerate().map(
-        |(rank, (destination, mood))| {
-            let view = views.get(rank).filter(|_| world.ready());
-            let circuit = view.map(|view| {
-                quoted(match view.circuit {
-                    Circuit::Closed => "closed",
-                    Circuit::Open => "open",
-                    Circuit::Probing => "probing",
-                })
-            });
-            let mood = match mood {
-                Mood::Well => "well",
-                Mood::Refusing => "refusing",
-                Mood::Overloaded => "overloaded",
-                Mood::Unreachable => "unreachable",
-            };
-            format!(
-                "{{\"name\":\"{}\",\"mood\":\"{mood}\",\"circuit\":{},\"queued\":{},\"next\":{}}}",
-                destination.name,
-                or_null(circuit),
-                view.map_or(0, |view| view.queued),
-                or_null(view.and_then(|view| view.next_call)),
-            )
-        },
-    ))
+    list(world.moods.iter().map(|mood| {
+        let mood = match mood {
+            Mood::Well => "well",
+            Mood::Refusing => "refusing",
+            Mood::Overloaded => "overloaded",
+            Mood::Unreachable => "unreachable",
+        };
+        format!("{{\"mood\":\"{mood}\"}}")
+    }))
 }
 
 fn wire(world: &World) -> String {
@@ -151,25 +124,24 @@ fn wire(world: &World) -> String {
             Kind::Call => "call",
             Kind::Answer => "answer",
         };
-        let (event, nth) = (letter(message.label.event), message.label.nth);
-        format!("{{\"kind\":\"{kind}\",\"event\":\"{event}\",\"nth\":{nth}}}")
+        format!("{{\"kind\":\"{kind}\",\"event\":\"{}\"}}", letter(message.label.event))
     }))
 }
 
 fn queue(world: &World) -> String {
     use engine::DiskOp::*;
     list(world.disk.queue.iter().map(|order| {
-        let (name, segment, size) = match order {
-            List => ("list", 0, 0),
-            Read { segment, length, .. } => ("read", *segment, *length as usize),
-            Create { segment } => ("create", *segment, 0),
-            Write { segment, bytes, .. } => ("write", *segment, bytes.len()),
-            Truncate { segment, length } => ("truncate", *segment, *length as usize),
-            Sync { segment } => ("sync", *segment, 0),
-            SyncNames => ("sync-names", 0, 0),
-            Remove { segment } => ("remove", *segment, 0),
+        let (name, size) = match order {
+            List => ("list", 0),
+            Read { length, .. } => ("read", *length as usize),
+            Create { .. } => ("create", 0),
+            Write { bytes, .. } => ("write", bytes.len()),
+            Truncate { length, .. } => ("truncate", *length as usize),
+            Sync { .. } => ("sync", 0),
+            SyncNames => ("sync-names", 0),
+            Remove { .. } => ("remove", 0),
         };
-        format!("{{\"order\":\"{name}\",\"segment\":{segment},\"size\":{size}}}")
+        format!("{{\"order\":\"{name}\",\"size\":{size}}}")
     }))
 }
 

@@ -49,7 +49,7 @@ Le simulateur (`crates/simulator`) tire une vie entière d'un seul nombre : quel
 Chiffres de la [campagne du 25 décembre 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51791172616), sur des machines de GitHub Actions, au commit `80ca0c6`. Le simulateur vit 13 000 vies par seconde sur les quatre fils d’exécution d’une de ces machines.
 <!-- end of checks -->
 
-Les deux dernières lignes méritent d'être comparées. Une version du programme qui n'appelle jamais `fsync` survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Elle perd des événements dès les premières coupures de courant. L'intégration continue vérifie ces deux faits à chaque envoi, pour qu'un résultat vert ait un sens. Ces coupures gèlent le disque virtuel d'un système de fichiers ext4, le copient et repartent de la copie. Elles perdent ce que le système avait en mémoire. Ce que le cache d'un disque pourrait perdre de son côté est laissé au simulateur.
+Les deux dernières lignes méritent d'être comparées. Une version du programme qui n'appelle jamais `fsync` survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Dès les premières coupures, elle perd des événements ou des fichiers entiers de son journal. L'intégration continue vérifie ces deux faits à chaque envoi, pour qu'un résultat vert ait un sens. Ces coupures gèlent le disque virtuel d'un système de fichiers ext4, le copient et repartent de la copie. Elles perdent ce que le système avait en mémoire. Ce que le cache d'un disque pourrait perdre de son côté est laissé au simulateur.
 
 ### Des erreurs ajoutées exprès
 

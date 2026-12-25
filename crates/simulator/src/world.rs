@@ -400,8 +400,7 @@ impl World {
         match message.content {
             Content::Request => {
                 if self.ready() {
-                    let (events, told) =
-                        (self.engine.totals().events, self.facts.as_ref().map_or(0, Vec::len));
+                    let (events, told) = (self.engine.event_count(), self.facts.as_ref().map_or(0, Vec::len));
                     let planned = &self.setup.events[event as usize];
                     let input = Input::Submit {
                         client: (event as u64) << 8 | nth as u64,
@@ -412,7 +411,7 @@ impl World {
                         body: planned.body.clone(),
                     };
                     self.feed(input);
-                    let known = self.engine.totals().events == events;
+                    let known = self.engine.event_count() == events;
                     if let Some(facts) = &mut self.facts {
                         facts.insert(told, Fact::Submitted { event, known });
                     }

@@ -178,7 +178,7 @@ const say = {
 };
 
 /** Events whose record can be read on the disk. */
-export function onDisk(state) {
+function onDisk(state) {
   const letters = new Set();
   for (const { platter } of state.files) {
     for (const { kind, event } of platter.records) if (event && (kind === 'event' || kind === 'settled')) letters.add(event);

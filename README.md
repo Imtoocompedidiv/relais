@@ -49,7 +49,7 @@ The simulator (`crates/simulator`) lives a whole life from a single number: whic
 Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51791172616), on machines of GitHub Actions, at commit `80ca0c6`. The simulator lives 13,000 lives per second on the four threads of one of these machines.
 <!-- end of checks -->
 
-The last two rows are worth comparing. A version of the program that never calls `fsync` survives hundreds of SIGKILLs, because the system still holds what the dead process had written. It loses events at the first power cuts. The CI checks both facts on every push, so that a green run means something. These power cuts freeze the virtual disk of an ext4 file system, copy it and start again from the copy. They lose what the system had in memory. What the cache of a drive could lose on its own is left to the simulator.
+The last two rows are worth comparing. A version of the program that never calls `fsync` survives hundreds of SIGKILLs, because the system still holds what the dead process had written. At the first power cuts, it loses events or whole files of its log. The CI checks both facts on every push, so that a green run means something. These power cuts freeze the virtual disk of an ext4 file system, copy it and start again from the copy. They lose what the system had in memory. What the cache of a drive could lose on its own is left to the simulator.
 
 ### Mistakes added on purpose
 

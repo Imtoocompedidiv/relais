@@ -96,7 +96,8 @@ jobs:
       - name: It does not survive power cuts
         run: |
           ./target/release/lab plug --cuts 20 --program target/release/relais-with-faults --fault MissingSync 2>&1 | tee out || true
-          grep --quiet "is forgotten" out
+          # Lost events, or a log that lacks a file: both are what fsync prevents.
+          grep --quiet --extended-regexp "is forgotten|did not start" out
       - name: Speed
         run: ./target/release/lab bench --write results/bench.json
       - uses: actions/upload-artifact@v7
