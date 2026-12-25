@@ -16,6 +16,6 @@
   { "fault": "ForgottenKeys", "campaigns": 100, "median": 3, "worst": 21, "steps": 14 },
   { "fault": "EarlyRemoval", "campaigns": 100, "median": 319, "worst": 1615, "steps": 39 },
   { "fault": "ForgottenDead", "campaigns": 100, "median": 27, "worst": 226, "steps": 50 },
-  { "fault": "ForgottenCounter", "campaigns": 100, "median": 21080, "worst": 113483, "steps": 58 },
+  { "fault": "ForgottenCounter", "campaigns": 100, "median": 21080, "worst": 218184, "steps": 58 },
   { "fault": "EarlyBurial", "campaigns": 100, "median": 28, "worst": 218, "steps": 15 }
 ]

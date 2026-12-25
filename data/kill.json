@@ -1,9 +1,9 @@
 {
   "kills": 20000,
-  "kills_while_starting": 3965,
-  "unfinished_writes_cut": 18,
-  "events_accepted": 3540057,
-  "deliveries": 3552193,
-  "repeated_deliveries": 12136,
-  "seconds": 1083
+  "kills_while_starting": 4020,
+  "unfinished_writes_cut": 30,
+  "events_accepted": 3807337,
+  "deliveries": 3844471,
+  "repeated_deliveries": 37134,
+  "seconds": 1144
 }

@@ -40,13 +40,13 @@ The simulator (`crates/simulator`) lives a whole life from a single number: whic
 <!-- checks -->
 | Check | Result | Command |
 | --- | --- | --- |
-| Simulated lives, all promises checked at every step | 100,000,000 lives, with 276,418,732 power cuts, 312,486,510 killed processes and 191,109,060 disk errors. No broken promise. | `lab lives --count 100000000` |
+| Simulated lives, all promises checked at every step | 100,000,000 lives, with 276,385,939 power cuts, 312,462,796 killed processes and 191,065,529 disk errors. No broken promise. | `lab lives --count 100000000` |
 | Twelve small lives, unplugged at each step in every possible way | 20,182 power cuts. No broken promise. | `cargo test --release --package simulator every_power_cut` |
 | Mistakes added on purpose, one at a time | 19 out of 19 caught, in each of 100 searches. | `lab faults --campaigns 100` |
-| The real program, killed with SIGKILL while it works | 20,000 kills, 3,540,057 events accepted. None lost, none out of order. | `lab kill --kills 20000` |
-| The real program on ext4, its disk frozen and copied to cut the power | 1,000 cuts, 1,374,031 events accepted. None lost, none out of order. | `lab plug --cuts 1000` |
+| The real program, killed with SIGKILL while it works | 20,000 kills, 3,807,337 events accepted. None lost, none out of order. | `lab kill --kills 20000` |
+| The real program on ext4, its disk frozen and copied to cut the power | 1,000 cuts, 1,358,664 events accepted. None lost, none out of order. | `lab plug --cuts 1000` |
 
-Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), on machines of GitHub Actions, at commit `a6ea7cc`. The simulator lives 18,000 lives per second on the four threads of one of these machines.
+Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51815088904), on machines of GitHub Actions, at commit `0dcc2a9`. The simulator lives 18,000 lives per second on the four threads of one of these machines.
 <!-- end of checks -->
 
 The last two rows are worth comparing. A version of the program that never calls `fsync` survives hundreds of SIGKILLs, because the system still holds what the dead process had written. At the first power cuts, it loses events or whole files of its log. The CI checks both facts on every push, so that a green run means something. These power cuts freeze the virtual disk of an ext4 file system, copy it and start again from the copy. They lose what the system had in memory. What the cache of a drive could lose on its own is left to the simulator.
@@ -75,14 +75,14 @@ A simulator that never finds anything proves nothing. The engine can be compiled
 | It forgets the idempotency keys when it restarts. | 3 | 21 | 14 |
 | It removes an old file before the copies of its events are saved. | 319 | 1,615 | 39 |
 | It drops the dead letters when it cleans the log. | 27 | 226 | 50 |
-| After a restart, it gives again the numbers of forgotten events. | 21,080 | 113,483 | 58 |
+| After a restart, it gives again the numbers of forgotten events. | 21,080 | 218,184 | 58 |
 | It delivers the next event before the death of the previous one is saved. | 28 | 218 | 15 |
 <!-- end of faults -->
 
 These mistakes were chosen by the author of the engine, who may have overlooked the same things twice. So the campaign also hands the engine to [cargo-mutants](https://github.com/sourcefrog/cargo-mutants), which alters it blindly, one operator or one function at a time, and runs the tests of the engine and of the simulator against each result.
 
 <!-- mutants -->
-Of the 614 altered engines that compile, 599 fail a test, or exceed a minute where the sound engine takes a few seconds. The campaign lists the other 15.
+Of the 614 altered engines that compile, 600 fail a test, or exceed a minute where the sound engine takes a few seconds. The campaign lists the other 14.
 <!-- end of mutants -->
 
 They were read one by one. One of them showed a hole in the tests: no message had 56 bytes, the first length for which the padding of SHA-256 spills into another block. A published example covers it now. The others change nothing that anybody could see, such as an "or" in place of an "exclusive or" between numbers that have no bit in common, or calls numbered downwards.
@@ -102,15 +102,15 @@ Each event is on the disk before its producer has its receipt.
 <!-- speed -->
 | Connections | Events accepted per second | Half of them within | 99% of them within |
 | --: | --: | --: | --: |
-| 1 | 6,213 | 0.16 ms | 0.26 ms |
-| 8 | 28,262 | 0.28 ms | 0.39 ms |
-| 64 | 76,173 | 0.83 ms | 1.11 ms |
-| 256 | 99,753 | 2.54 ms | 3.45 ms |
+| 1 | 3,777 | 0.26 ms | 0.35 ms |
+| 8 | 15,317 | 0.52 ms | 0.67 ms |
+| 64 | 56,121 | 1.13 ms | 1.55 ms |
+| 256 | 79,802 | 3.16 ms | 4.47 ms |
 
-Bodies of 200 bytes, on a GitHub Actions machine whose disk completes 8,072 fsyncs per second. Events that arrive during an fsync share the next one.
+Bodies of 200 bytes, on a GitHub Actions machine whose disk completes 4,439 fsyncs per second. Events that arrive during an fsync share the next one.
 <!-- end of speed -->
 
-These machines are not all alike. [An earlier campaign](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) fell on a disk three times slower, with 2,752 fsyncs per second, and measured 2,484 events per second on one connection and 69,750 on 256.
+These machines are not all alike. [The slowest campaign](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) fell on a disk with 2,752 fsyncs per second and measured 2,484 events per second on one connection and 69,750 on 256. [The fastest](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), on a disk with 8,072 fsyncs per second, measured 6,213 and 99,753.
 
 ```sh
 cargo build --release --package lab

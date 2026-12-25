@@ -40,13 +40,13 @@ Le simulateur (`crates/simulator`) tire une vie entière d'un seul nombre : quel
 <!-- checks -->
 | Vérification | Résultat | Commande |
 | --- | --- | --- |
-| Vies simulées, toutes les promesses vérifiées à chaque étape | 100 000 000 vies, avec 276 418 732 coupures de courant, 312 486 510 processus tués et 191 109 060 erreurs de disque. Aucune promesse rompue. | `lab lives --count 100000000` |
+| Vies simulées, toutes les promesses vérifiées à chaque étape | 100 000 000 vies, avec 276 385 939 coupures de courant, 312 462 796 processus tués et 191 065 529 erreurs de disque. Aucune promesse rompue. | `lab lives --count 100000000` |
 | Douze petites vies, débranchées à chaque étape de toutes les façons possibles | 20 182 coupures. Aucune promesse rompue. | `cargo test --release --package simulator every_power_cut` |
 | Erreurs ajoutées exprès, une à la fois | 19 sur 19 détectées, dans chacune des 100 recherches. | `lab faults --campaigns 100` |
-| Le vrai programme, tué par SIGKILL en plein travail | 20 000 arrêts, 3 540 057 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab kill --kills 20000` |
-| Le vrai programme sur ext4, son disque gelé puis copié pour couper le courant | 1 000 coupures, 1 374 031 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab plug --cuts 1000` |
+| Le vrai programme, tué par SIGKILL en plein travail | 20 000 arrêts, 3 807 337 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab kill --kills 20000` |
+| Le vrai programme sur ext4, son disque gelé puis copié pour couper le courant | 1 000 coupures, 1 358 664 événements acceptés. Aucun perdu, aucun dans le désordre. | `lab plug --cuts 1000` |
 
-Chiffres de la [campagne du 25 décembre 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), sur des machines de GitHub Actions, au commit `a6ea7cc`. Le simulateur vit 18 000 vies par seconde sur les quatre fils d’exécution d’une de ces machines.
+Chiffres de la [campagne du 25 décembre 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51815088904), sur des machines de GitHub Actions, au commit `0dcc2a9`. Le simulateur vit 18 000 vies par seconde sur les quatre fils d’exécution d’une de ces machines.
 <!-- end of checks -->
 
 Les deux dernières lignes méritent d'être comparées. Une version du programme qui n'appelle jamais `fsync` survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Dès les premières coupures, elle perd des événements ou des fichiers entiers de son journal. L'intégration continue vérifie ces deux faits à chaque envoi, pour qu'un résultat vert ait un sens. Ces coupures gèlent le disque virtuel d'un système de fichiers ext4, le copient et repartent de la copie. Elles perdent ce que le système avait en mémoire. Ce que le cache d'un disque pourrait perdre de son côté est laissé au simulateur.
@@ -75,14 +75,14 @@ Un simulateur qui ne trouve jamais rien ne prouve rien. Le moteur peut être com
 | Il oublie les clés d’idempotence en redémarrant. | 3 | 21 | 14 |
 | Il supprime un ancien fichier avant que les copies de ses événements soient enregistrées. | 319 | 1 615 | 39 |
 | Il perd les lettres mortes en nettoyant le journal. | 27 | 226 | 50 |
-| Après un redémarrage, il redonne les numéros d’événements oubliés. | 21 080 | 113 483 | 58 |
+| Après un redémarrage, il redonne les numéros d’événements oubliés. | 21 080 | 218 184 | 58 |
 | Il livre l’événement suivant avant que la mort du précédent soit enregistrée. | 28 | 218 | 15 |
 <!-- end of faults -->
 
 Ces erreurs ont été choisies par l'auteur du moteur, qui a pu négliger deux fois les mêmes choses. La campagne confie donc aussi le moteur à [cargo-mutants](https://github.com/sourcefrog/cargo-mutants), qui l'altère à l'aveugle, un opérateur ou une fonction à la fois, et lance contre chaque résultat les tests du moteur et du simulateur.
 
 <!-- mutants -->
-Sur les 614 moteurs altérés qui se compilent, 599 échouent à un test, ou dépassent une minute là où le moteur sain prend quelques secondes. La campagne donne la liste des 15 autres.
+Sur les 614 moteurs altérés qui se compilent, 600 échouent à un test, ou dépassent une minute là où le moteur sain prend quelques secondes. La campagne donne la liste des 14 autres.
 <!-- end of mutants -->
 
 Ils ont été lus un par un. L'un d'eux a montré un trou dans les tests : aucun message ne faisait 56 octets, première longueur pour laquelle le remplissage de SHA-256 déborde sur un autre bloc. Un exemple publié la couvre désormais. Les autres ne changent rien que l'on puisse voir, comme un « ou » à la place d'un « ou exclusif » entre des nombres qui n'ont aucun bit en commun, ou des appels numérotés à rebours.
@@ -102,15 +102,15 @@ Chaque événement est sur le disque avant que son producteur ait son reçu.
 <!-- speed -->
 | Connexions | Événements acceptés par seconde | La moitié en moins de | 99 % en moins de |
 | --: | --: | --: | --: |
-| 1 | 6 213 | 0,16 ms | 0,26 ms |
-| 8 | 28 262 | 0,28 ms | 0,39 ms |
-| 64 | 76 173 | 0,83 ms | 1,11 ms |
-| 256 | 99 753 | 2,54 ms | 3,45 ms |
+| 1 | 3 777 | 0,26 ms | 0,35 ms |
+| 8 | 15 317 | 0,52 ms | 0,67 ms |
+| 64 | 56 121 | 1,13 ms | 1,55 ms |
+| 256 | 79 802 | 3,16 ms | 4,47 ms |
 
-Corps de 200 octets, sur une machine de GitHub Actions dont le disque termine 8 072 fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.
+Corps de 200 octets, sur une machine de GitHub Actions dont le disque termine 4 439 fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.
 <!-- end of speed -->
 
-Ces machines ne se valent pas toutes. Une [campagne antérieure](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) est tombée sur un disque trois fois plus lent, à 2 752 fsync par seconde, et a mesuré 2 484 événements par seconde sur une connexion et 69 750 sur 256.
+Ces machines ne se valent pas toutes. La [campagne la plus lente](https://github.com/Imtoocompedidiv/relais/actions/runs/51798593516) est tombée sur un disque à 2 752 fsync par seconde et a mesuré 2 484 événements par seconde sur une connexion et 69 750 sur 256. La [plus rapide](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), sur un disque à 8 072 fsync par seconde, en a mesuré 6 213 et 99 753.
 
 ```sh
 cargo build --release --package lab
