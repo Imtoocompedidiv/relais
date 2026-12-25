@@ -46,7 +46,7 @@ The simulator (`crates/simulator`) lives a whole life from a single number: whic
 | The real program, killed with SIGKILL while it works | 20,000 kills, 3,540,057 events accepted. None lost, none out of order. | `lab kill --kills 20000` |
 | The real program on ext4, its disk frozen and copied to cut the power | 1,000 cuts, 1,374,031 events accepted. None lost, none out of order. | `lab plug --cuts 1000` |
 
-Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), on machines of GitHub Actions, at commit `922b1e0`. The simulator lives 18,000 lives per second on the four threads of one of these machines.
+Figures of the [campaign of 25 December 2026](https://github.com/Imtoocompedidiv/relais/actions/runs/51803588179), on machines of GitHub Actions, at commit `a6ea7cc`. The simulator lives 18,000 lives per second on the four threads of one of these machines.
 <!-- end of checks -->
 
 The last two rows are worth comparing. A version of the program that never calls `fsync` survives hundreds of SIGKILLs, because the system still holds what the dead process had written. At the first power cuts, it loses events or whole files of its log. The CI checks both facts on every push, so that a green run means something. These power cuts freeze the virtual disk of an ext4 file system, copy it and start again from the copy. They lose what the system had in memory. What the cache of a drive could lose on its own is left to the simulator.
