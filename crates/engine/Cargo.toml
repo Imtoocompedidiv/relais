@@ -1,0 +1,10 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Lets a caller break the engine on purpose, one rule at a time. Without this
+# feature every check of a fault is the constant `false` and disappears.
+sabotage = []
