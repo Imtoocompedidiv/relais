@@ -1,5 +1,5 @@
 import { drawSide, fileName, listRecords } from './bytes.js';
-import { NO_FAULT, load } from './engine.js';
+import { BEYOND, NO_FAULT, load } from './engine.js';
 import { narrate } from './narration.js';
 import { ALL_KEPT, NOTHING_KEPT, Stage } from './stage.js';
 import { languages, texts } from './texts.js';
@@ -263,8 +263,8 @@ function wire() {
   $('fate-draw').addEventListener('click', () => decide(lottery()));
   $('copy').addEventListener('click', async () => {
     location.hash = address();
-    await navigator.clipboard.writeText(location.href);
-    $('copy').textContent = t().copied;
+    const copied = await navigator.clipboard.writeText(location.href).then(() => true, () => false);
+    $('copy').textContent = copied ? t().copied : t().inAddress;
     setTimeout(() => ($('copy').textContent = t().copy), 2000);
   });
   $('sound').addEventListener('click', () => {
@@ -369,15 +369,15 @@ function drawTexts() {
 const heads = (names) => names.map((name) => Object.assign(node('th', '', name), { scope: 'col' }));
 
 function drawFigures() {
-  const { faults, lives, kill, plug, bench, exhaustive } = figures;
+  const { faults, lives, kill, plug, bench, exhaustive, run } = figures;
   const chosen = new FormData($('hunt')).get('fault');
   $('fault-columns').replaceChildren(...heads(t().faultColumns));
   $('faults').replaceChildren(
-    ...faults.map(({ fault, median, small }) => {
+    ...faults.map(({ fault, median }) => {
       const rank = stage.engine.faults.indexOf(fault);
-      const input = Object.assign(node('input'), { type: 'radio', name: 'fault', value: rank, disabled: small === null });
+      const input = Object.assign(node('input'), { type: 'radio', name: 'fault', value: rank, disabled: BEYOND.includes(fault) });
       input.checked = chosen === null ? rank === 0 : Number(chosen) === rank;
-      const label = node('label', small === null ? 'beyond' : '', input, node('span', '', t().faults[fault]));
+      const label = node('label', input.disabled ? 'beyond' : '', input, node('span', '', t().faults[fault]));
       return node('tr', '', node('td', '', label), node('td', 'figure', count(median)));
     }),
   );
@@ -404,13 +404,16 @@ function drawFigures() {
       ),
     ),
   );
+  const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(run.date));
+  $('run').textContent = t().proofRun(date);
+  $('run').href = run.url;
   $('speed-note').textContent = t().speedNote(bench, count);
 }
 
 async function start() {
   drawTexts();
   const json = (name) => fetch(`data/${name}.json`).then((answer) => answer.json());
-  const names = ['lives', 'exhaustive', 'faults', 'kill', 'plug', 'bench'];
+  const names = ['lives', 'exhaustive', 'faults', 'kill', 'plug', 'bench', 'run'];
   const [engine, ...data] = await Promise.all([load(fetch('relais.wasm')), ...names.map(json)]);
   stage = new Stage(engine);
   figures = Object.fromEntries(names.map((name, rank) => [name, data[rank]]));

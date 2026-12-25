@@ -1,0 +1,10 @@
+{
+  "fsyncs_per_second": 3581,
+  "body_bytes": 200,
+  "rows": [
+    { "connections": 1, "events_per_second": 3069, "p50_ms": 0.30, "p99_ms": 0.58 },
+    { "connections": 8, "events_per_second": 12219, "p50_ms": 0.62, "p99_ms": 1.23 },
+    { "connections": 64, "events_per_second": 40708, "p50_ms": 1.53, "p99_ms": 3.42 },
+    { "connections": 256, "events_per_second": 51144, "p50_ms": 4.90, "p99_ms": 7.45 }
+  ]
+}

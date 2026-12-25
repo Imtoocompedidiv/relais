@@ -3,6 +3,9 @@
 
 export const NO_FAULT = 0xffffffff;
 
+/** Faults that the short lives of the page practically never reveal. */
+export const BEYOND = ['EarlyRemoval', 'ForgottenCounter'];
+
 export async function load(source) {
   const { instance } = await (source instanceof Response || source instanceof Promise
     ? WebAssembly.instantiateStreaming(source)

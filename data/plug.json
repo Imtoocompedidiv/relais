@@ -1,0 +1,8 @@
+{
+  "cuts": 150,
+  "unfinished_writes_cut": 0,
+  "events_accepted": 180273,
+  "deliveries": 189776,
+  "repeated_deliveries": 9503,
+  "seconds": 74
+}

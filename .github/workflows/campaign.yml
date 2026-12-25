@@ -74,8 +74,11 @@ jobs:
         with:
           tool: cargo-mutants
       # Survivors are listed, and do not fail the campaign: many of them change
-      # nothing that anybody could notice.
-      - run: cargo mutants --package engine --test-package engine,simulator --profile release --shard ${{ matrix.part }}/8 --baseline skip --timeout 300 --in-place || true
+      # nothing that anybody could notice. 2 means survivors, 3 means timeouts.
+      - run: |
+          code=0
+          cargo mutants --package engine --test-package engine,simulator --profile release --shard ${{ matrix.part }}/8 --timeout 300 --in-place || code=$?
+          [[ $code == 0 || $code == 2 || $code == 3 ]]
       - uses: actions/upload-artifact@v7
         with:
           name: mutants-${{ matrix.part }}

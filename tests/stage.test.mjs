@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { drawSeed, random } from './random.mjs';
-import { NO_FAULT, load } from '../web/engine.js';
+import { BEYOND, NO_FAULT, load } from '../web/engine.js';
 import { narrate } from '../web/narration.js';
 import { ALL_KEPT, NOTHING_KEPT, Stage } from '../web/stage.js';
 import { languages, texts } from '../web/texts.js';
@@ -108,9 +108,7 @@ test(`the visitor decides the fate of each sector alone (seed ${seed})`, () => {
 });
 
 test('a fault is found, its shortest life breaks a promise on stage, and the sound program survives it', () => {
-  // The two others need longer lives than those of the page.
-  const visible = engine.faults.filter((name) => !['EarlyRemoval', 'ForgottenCounter'].includes(name));
-  for (const name of visible) {
+  for (const name of engine.faults.filter((known) => !BEYOND.includes(known))) {
     const fault = engine.faults.indexOf(name);
     const life = engine.hunt(0, 20_000, fault) - 1;
     assert.ok(life >= 0, `${name} was not caught`);

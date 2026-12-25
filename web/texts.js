@@ -10,7 +10,7 @@ export const texts = {
     lead: 'Relais passes events on. Once it has said yes to one, that event reaches its destination, even if someone trips over the cable.',
     intro:
       'Here, two shops hand their orders to Relais, which carries them to the bank and to the post. The program runs step by step in this page. Pull the plug whenever you like, look at what the disk has kept, then plug it back in and watch the program find its way.',
-    same: 'This is the real program: its engine, compiled to WebAssembly. Only the disk, the network and the clock are simulated.',
+    same: 'This is the real program: its engine, compiled to WebAssembly. Only the disk, the network and the clock are simulated. The sectors of this disk hold 16 bytes, against 512 or 4,096 on a real one.',
     pull: 'Pull the plug',
     plugBack: 'Plug it back in',
     restart: 'Start the program again',
@@ -24,6 +24,7 @@ export const texts = {
     timeline: 'Position in this life',
     copy: 'Copy a link to this moment',
     copied: 'Link copied',
+    inAddress: 'The link is in the address bar',
     senders: 'Shops',
     destinations: 'Destinations',
     sender: (rank) => `Shop ${rank + 1}`,
@@ -79,7 +80,7 @@ export const texts = {
         sectors === 0
           ? 'Every byte was saved. The rest was still waiting.'
           : `${sectors === 1 ? 'One sector was' : `${sectors} sectors were`} still in the cache. Click a sector to change its fate.`
-      } The disk may have saved any part of it on its own, in any order: up to ${outcomes} outcomes.`,
+      } A disk may save part of this on its own, in any order: up to ${outcomes} outcomes.`,
     others: {
       length: (file) => `New length of ${file} saved`,
       name: (file) => `Name of ${file} saved`,
@@ -105,7 +106,7 @@ export const texts = {
       'Each line below is a mistake that a program of this kind can make. Turn one on, and the simulator will live one life after another, with cuts, lost messages and failing disks drawn at random, until a promise breaks. It then removes everything useless from that life and plays you what is left.',
     faultColumns: ['Mistake', 'Lives needed'],
     faultsNote: (campaigns) =>
-      `Median of ${campaigns} searches, each from a different number. The two mistakes without a button need longer lives than this page can show.`,
+      `Median of ${campaigns} searches on GitHub Actions, among lives longer than those of this page. The two mistakes in grey practically never show in short ones.`,
     hunt: 'Find the shortest life that breaks a promise',
     stop: 'Stop',
     hunting: (lives, rate) => `${number('en').format(lives)} lives without a broken promise, ${number('en').format(rate)} per second`,
@@ -142,12 +143,13 @@ export const texts = {
     assumeTitle: 'What it rests on',
     assumptions: [
       'When the disk says that an fsync has succeeded, the data stays there. Some drives lie about it, and no program can do anything about that.',
-      'A power cut during a write only touches the sectors being written.',
+      'A sector is written whole or not at all, and a power cut does not damage its neighbours.',
       'One case escapes detection: damage to the very last records, if nothing was saved after them. It looks exactly like an unfinished write.',
     ],
     proofTitle: 'How it was checked',
     proofIntro:
       'The simulator lives a whole life from a single number: which machine, which events, which accidents, in what order. The same number gives the same life, to the bit, here and in the native program.',
+    proofRun: (date) => `Figures of the campaign of ${date} on GitHub Actions`,
     proofColumns: ['Check', 'Result', 'Command'],
     proofs: {
       lives: ({ lives, cuts, kills, failed_orders }, f) => [
@@ -188,7 +190,7 @@ export const texts = {
     lead: 'Relais transmet des événements. Dès qu’il a dit oui à l’un d’eux, cet événement arrivera à destination, même si quelqu’un se prend les pieds dans le câble.',
     intro:
       'Ici, deux boutiques confient leurs commandes à Relais, qui les porte à la banque et à la poste. Le programme tourne pas à pas dans cette page. Débranchez-le quand vous voulez, regardez ce que le disque a gardé, puis rebranchez et suivez le programme qui s’y retrouve.',
-    same: 'C’est le vrai programme : son moteur, compilé en WebAssembly. Seuls le disque, le réseau et l’horloge sont simulés.',
+    same: 'C’est le vrai programme : son moteur, compilé en WebAssembly. Seuls le disque, le réseau et l’horloge sont simulés. Les secteurs de ce disque font 16 octets, contre 512 ou 4 096 sur un vrai.',
     pull: 'Débrancher',
     plugBack: 'Rebrancher',
     restart: 'Relancer le programme',
@@ -202,6 +204,7 @@ export const texts = {
     timeline: 'Position dans cette vie',
     copy: 'Copier un lien vers cet instant',
     copied: 'Lien copié',
+    inAddress: 'Le lien est dans la barre d’adresse',
     senders: 'Boutiques',
     destinations: 'Destinations',
     sender: (rank) => `Boutique ${rank + 1}`,
@@ -257,7 +260,7 @@ export const texts = {
         sectors === 0
           ? 'Tous les octets étaient enregistrés. Le reste attendait encore.'
           : `${sectors === 1 ? 'Un secteur était' : `${sectors} secteurs étaient`} encore dans le cache. Cliquez sur un secteur pour changer son sort.`
-      } Le disque a pu en enregistrer n’importe quelle partie de lui-même, dans n’importe quel ordre : jusqu’à ${outcomes} issues.`,
+      } Un disque peut en enregistrer une partie de lui-même, dans n’importe quel ordre : jusqu’à ${outcomes} issues.`,
     others: {
       length: (file) => `Nouvelle longueur de ${file} enregistrée`,
       name: (file) => `Nom de ${file} enregistré`,
@@ -283,7 +286,7 @@ export const texts = {
       'Chaque ligne ci-dessous est une erreur qu’un programme de ce genre peut commettre. Activez-en une, et le simulateur vivra vie sur vie, avec des coupures, des messages perdus et des pannes de disque tirés au sort, jusqu’à ce qu’une promesse soit rompue. Il retire ensuite de cette vie tout ce qui est inutile et vous joue ce qu’il en reste.',
     faultColumns: ['Erreur', 'Vies nécessaires'],
     faultsNote: (campaigns) =>
-      `Médiane de ${campaigns} recherches, chacune partie d’un nombre différent. Les deux erreurs sans bouton demandent des vies plus longues que cette page ne peut en montrer.`,
+      `Médiane de ${campaigns} recherches sur GitHub Actions, parmi des vies plus longues que celles de cette page. Les deux erreurs en gris ne se voient pratiquement jamais dans une vie courte.`,
     hunt: 'Trouver la vie la plus courte qui rompt une promesse',
     stop: 'Arrêter',
     hunting: (lives, rate) => `${number('fr').format(lives)} vies sans promesse rompue, ${number('fr').format(rate)} par seconde`,
@@ -320,12 +323,13 @@ export const texts = {
     assumeTitle: 'Ce sur quoi cela repose',
     assumptions: [
       'Quand le disque annonce qu’un fsync a réussi, les données y restent. Certains disques mentent à ce sujet, et aucun programme n’y peut rien.',
-      'Une coupure pendant une écriture ne touche que les secteurs en train d’être écrits.',
+      'Un secteur s’écrit en entier ou pas du tout, et une coupure n’abîme pas ses voisins.',
       'Un cas échappe à la détection : un dommage aux tout derniers enregistrements, si rien n’a été enregistré après eux. Il ressemble trait pour trait à une écriture inachevée.',
     ],
     proofTitle: 'Comment cela a été vérifié',
     proofIntro:
       'Le simulateur tire une vie entière d’un seul nombre : quelle machine, quels événements, quels accidents, dans quel ordre. Le même nombre donne la même vie, au bit près, ici et dans le programme natif.',
+    proofRun: (date) => `Chiffres de la campagne du ${date} sur GitHub Actions`,
     proofColumns: ['Vérification', 'Résultat', 'Commande'],
     proofs: {
       lives: ({ lives, cuts, kills, failed_orders }, f) => [

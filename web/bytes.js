@@ -87,11 +87,11 @@ export function drawSide(state, side, { perLine, texts, arrived, reading, choice
         node.type = 'button';
         node.classList.add(choice.kept ? 'saved' : 'lost');
         node.setAttribute('aria-pressed', choice.kept);
-        node.setAttribute('aria-label', texts.sector(sector + 1, choice.kept));
         node.addEventListener('click', () => decide(choice.toggled));
       } else if (visible && differs(sector)) node.classList.add(side === 'cache' ? 'dirty' : 'missing');
       if (side === 'platter' && arrived?.has(`${segment}/${sector}`)) node.classList.add('arrived');
       for (let at = from; at < from + SECTOR; at += 1) node.append(drawByte(at));
+      if (choice) node.setAttribute('aria-label', `${texts.sector(sector + 1, choice.kept)}: ${node.textContent}`);
       return node;
     }
 
