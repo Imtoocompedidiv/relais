@@ -143,7 +143,7 @@ impl Engine {
 
     /// Starts a new log.
     fn create(&mut self, creation: DiskOp) {
-        self.store = self.random.next();
+        self.store = self.random.word();
         (self.journal.segment, self.journal.first) = (1, 1);
         self.open_segment(vec![creation]);
     }

@@ -296,14 +296,14 @@ pub fn draw_fate(random: &mut Random, waiting: usize) -> Fate {
     let kept = match random.under(5) {
         0 => 0,
         1 => u64::MAX,
-        2 => random.next() | random.next(),
-        3 => random.next() & random.next(),
-        _ => random.next(),
+        2 => random.word() | random.word(),
+        3 => random.word() & random.word(),
+        _ => random.word(),
     };
     Fate {
         done: random.under(waiting as u64 + 1) as u8,
         kept,
-        names: random.next() as u8,
+        names: random.word() as u8,
         stale: random.once_in(3),
     }
 }

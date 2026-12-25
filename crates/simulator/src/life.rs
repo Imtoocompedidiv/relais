@@ -93,7 +93,7 @@ pub fn draw(world: &World, random: &mut Random) -> Option<Action> {
         let waiting = world.disk.queue.len();
         if waiting > 0 {
             choices.push((weather.disk, Action::Disk));
-            choices.push((weather.disk_fails, Action::DiskFails(random.next())));
+            choices.push((weather.disk_fails, Action::DiskFails(random.word())));
         }
         if world.engine.next_wake().is_some() {
             choices.push((weather.elapse, Action::Elapse));

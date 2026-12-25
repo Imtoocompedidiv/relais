@@ -56,7 +56,7 @@ pub fn letter(event: u8) -> char {
 }
 
 fn secret(random: &mut Random) -> Vec<u8> {
-    (0..24).map(|_| random.next() as u8).collect()
+    (0..24).map(|_| random.word() as u8).collect()
 }
 
 const PLACES: [&str; 3] = ["shop", "bank", "post"];
@@ -124,6 +124,6 @@ impl Setup {
         let length = if busy { 100 + random.under(500) } else { 20 + random.under(180) };
         let weather = Weather { length: length as u32, ..weather };
         let sector = [8, 16, 32, 64, 512][random.under(5) as usize];
-        Self { config, sector, events, producers, seed: random.next(), weather }
+        Self { config, sector, events, producers, seed: random.word(), weather }
     }
 }
