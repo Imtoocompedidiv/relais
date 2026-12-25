@@ -6,12 +6,21 @@ import { createRequire } from 'node:module';
 import { after, before, describe, test } from 'node:test';
 import * as playwright from 'playwright-core';
 import { serve } from '../scripts/serve.mjs';
+import { load } from '../web/engine.js';
 import { texts } from '../web/texts.js';
 
 const PORT = 5020;
 const HOME = `http://127.0.0.1:${PORT}/relais/`;
 const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const names = (process.env.BROWSERS ?? 'chromium,firefox,webkit').split(',');
+
+/** Address of a life in which a broken program loses an event. */
+async function brokenLife(name) {
+  const engine = await load(await readFile(new URL('../site/relais.wasm', import.meta.url)));
+  const fault = engine.faults.indexOf(name);
+  const life = engine.hunt(0, 20_000, fault) - 1;
+  return `life=${life}&fault=${name}&do=${engine.shorten(life, fault).actions}`;
+}
 
 let server;
 before(async () => {
@@ -147,6 +156,22 @@ for (const name of names) {
         await page.waitForSelector('html[data-ready]');
         assert.equal(await page.locator('#plug').innerText(), texts.fr.plugBack);
       }, { hash: link });
+    });
+
+    test('follows a link given while it is open, even to a life that breaks a promise', async () => {
+      const broken = await brokenLife('AckBeforeSync');
+      await open(async (page) => {
+        await page.evaluate((hash) => (location.hash = hash), broken);
+        await page.waitForSelector('#fault:not([hidden])');
+        assert.match(await story(page), /Broken promise/);
+        await page.click('#sound');
+        await page.click('#play');
+        for (let step = 0; step < 300 && (await page.isEnabled('#next')); step += 1) await page.click('#next');
+        assert.match(await story(page), /Everything has arrived/);
+        assert.equal(await page.locator('#fault-name').innerText(), texts.en.kept);
+        await page.click('#leave');
+        assert.equal(await page.isHidden('#fault'), true);
+      });
     });
   });
 }

@@ -16,7 +16,7 @@ const node = (tag, name, ...children) => {
 /** Milliseconds a step stays on screen: long enough to be read. */
 const PACE = 2400;
 /** A first life whose beginning is easy to follow, stopped where a power cut would hurt. */
-const FIRST = { seed: 7, fault: NO_FAULT, script: [] };
+const FIRST = { seed: 7 };
 const FIRST_STEP = 3;
 
 let lang = languages.find((known) => known === localStorage.getItem('language')) ?? (navigator.language.startsWith('fr') ? 'fr' : 'en');
@@ -26,6 +26,8 @@ let playing = null;
 let worker = null;
 /** How the life on stage was found, if a search found it. */
 let hunted = null;
+/** The sound program is living a life that has broken another. */
+let compared = false;
 
 const t = () => texts[lang];
 const count = (value) => new Intl.NumberFormat(lang).format(value);
@@ -125,10 +127,10 @@ function drawFate() {
 function drawFault() {
   const { fault, now } = stage;
   const name = stage.engine.faults[fault];
-  $('fault').hidden = !name && !hunted;
+  $('fault').hidden = !name && !compared;
   $('fault').classList.toggle('sound', !name);
   $('fault-name').textContent = name ? t().faultOn(t().faults[name]) : t().kept;
-  $('fault-found').textContent = name && hunted ? t().found(hunted.lives, hunted.steps, hunted.script.length) : '';
+  $('fault-found').textContent = name && hunted ? t().found(hunted.lives, hunted.steps, hunted.left) : '';
   $('sound').hidden = !name || !now.violation;
 }
 
@@ -217,9 +219,16 @@ function show(life, step) {
   draw();
 }
 
-function leaveSearch() {
+function forgetSearch() {
   hunted = null;
+  compared = false;
+}
+
+/** Goes to another life, which the address no longer describes. */
+function visit(life) {
+  forgetSearch();
   history.replaceState(null, '', location.pathname);
+  show({ fault: NO_FAULT, ...life }, FIRST_STEP);
 }
 
 function wire() {
@@ -252,31 +261,24 @@ function wire() {
   $('life').addEventListener('change', ({ target }) => {
     const seed = Number(target.value);
     if (!Number.isSafeInteger(seed) || seed < 0) return draw();
-    leaveSearch();
-    show({ seed, fault: NO_FAULT }, FIRST_STEP);
+    visit({ seed });
   });
-  $('another').addEventListener('click', () => {
-    leaveSearch();
-    show({ seed: stage.seed + 1, fault: NO_FAULT }, FIRST_STEP);
-  });
+  $('another').addEventListener('click', () => visit({ seed: stage.seed + 1 }));
   $('fate-none').addEventListener('click', () => decide(NOTHING_KEPT));
   $('fate-all').addEventListener('click', () => decide(ALL_KEPT));
   $('fate-draw').addEventListener('click', () => decide(lottery()));
   $('copy').addEventListener('click', async () => {
-    location.hash = address();
+    history.replaceState(null, '', `#${address()}`);
     const copied = await navigator.clipboard.writeText(location.href).then(() => true, () => false);
     $('copy').textContent = copied ? t().copied : t().inAddress;
     setTimeout(() => ($('copy').textContent = t().copy), 2000);
   });
   $('sound').addEventListener('click', () => {
-    const { seed, script } = hunted;
-    show({ seed, fault: NO_FAULT, script: [...script] });
+    compared = true;
+    show({ seed: stage.seed, fault: NO_FAULT, script: stage.done });
     play();
   });
-  $('leave').addEventListener('click', () => {
-    leaveSearch();
-    show({ ...FIRST, script: [] }, FIRST_STEP);
-  });
+  $('leave').addEventListener('click', () => visit(FIRST));
   $('hunt').addEventListener('submit', (event) => {
     event.preventDefault();
     if (worker) stopHunt();
@@ -289,6 +291,11 @@ function wire() {
       drawTexts();
       draw();
     });
+  });
+  addEventListener('hashchange', () => {
+    pause();
+    forgetSearch();
+    if (readAddress()) draw();
   });
   let width = perLine();
   new ResizeObserver(() => {
@@ -321,8 +328,9 @@ function hunt(fault) {
     } else {
       stopHunt();
       const script = data.actions.split('~');
-      hunted = { fault, seed: data.seed, lives: data.lives, steps: data.steps, script };
-      show({ seed: data.seed, fault, script: [...script] });
+      forgetSearch();
+      hunted = { lives: data.lives, steps: data.steps, left: script.length };
+      show({ seed: data.seed, fault, script });
       $('stage').scrollIntoView({ block: 'start' });
       $('next').focus({ preventScroll: true });
       play();
@@ -420,7 +428,7 @@ async function start() {
   figures = Object.fromEntries(names.map((name, rank) => [name, data[rank]]));
   drawFigures();
   if (!readAddress()) {
-    stage.open(FIRST);
+    stage.open({ ...FIRST, fault: NO_FAULT });
     for (let step = 0; step < FIRST_STEP; step += 1) stage.next();
   }
   wire();
