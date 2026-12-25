@@ -280,3 +280,70 @@ impl<'a> Fields<'a> {
         self.0.is_empty().then_some(record)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RECORDS: [Record; 9] = [
+        Record::Segment { store: u64::MAX - 1, segment: 7, first: 3, next: 99 },
+        Record::Start,
+        Record::Event {
+            number: 5,
+            turn: 6,
+            date: 1_800_000_000_000,
+            refusals: 2,
+            dead: true,
+            destination: "shop",
+            key: b"\x00\xffkey",
+            body: b"{}",
+        },
+        Record::Refused { number: 5, refusals: 300 },
+        Record::Delivered { number: 1 << 40 },
+        Record::Dead { number: 5 },
+        Record::Replayed { number: 5, turn: 8, date: 9 },
+        Record::Settled { number: 5, date: 9, destination: "", key: [1; 16], digest: [2; 16] },
+        Record::Trim { first: 4 },
+    ];
+
+    fn written(record: &Record) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        write(&mut bytes, &record.content(), 1000, 900);
+        bytes
+    }
+
+    #[test]
+    fn what_is_written_is_read() {
+        for record in RECORDS {
+            let mut bytes = written(&record);
+            assert_eq!(bytes.len(), size(&record.content()));
+            bytes.extend(b"what follows");
+            let found = read(&bytes, Some(1000), true).unwrap();
+            assert_eq!((found.position, found.durable, found.record), (1000, 900, record));
+            assert_eq!(found.size + 12, bytes.len());
+            assert_eq!(read(&bytes, Some(1001), true).unwrap_err(), Flaw::Position);
+        }
+    }
+
+    #[test]
+    fn announced_sizes_are_true() {
+        let event = written(&RECORDS[2]);
+        assert_eq!(event_size("shop".len(), 5, 2), event.len());
+        assert_eq!(settled_size(0), written(&RECORDS[7]).len());
+    }
+
+    #[test]
+    fn no_cut_and_no_flipped_bit_goes_unnoticed() {
+        for record in RECORDS {
+            let bytes = written(&record);
+            for length in 0..bytes.len() {
+                assert!(read(&bytes[..length], None, true).is_err(), "{record:?} cut at {length}");
+            }
+            for bit in 0..bytes.len() * 8 {
+                let mut damaged = bytes.clone();
+                damaged[bit / 8] ^= 1 << (bit % 8);
+                assert!(read(&damaged, None, true).is_err(), "{record:?} with bit {bit} flipped");
+            }
+        }
+    }
+}

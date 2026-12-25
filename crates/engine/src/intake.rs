@@ -54,6 +54,7 @@ impl Engine {
             body: &body,
         };
         self.append_event(number, record.content(), Then::Accept(number));
+        let early = self.config.broken(Sabotage::EarlySend);
         let event = Event {
             lane,
             turn: number,
@@ -63,11 +64,11 @@ impl Engine {
             place: Place { size: size as u32, ..Place::default() },
             key: name,
             digest,
-            body: self.room_for(&body).then_some(body),
+            body: (early || self.room_for(&body)).then_some(body),
             clients: vec![client],
         };
         self.remember(number, event);
-        if self.config.broken(Sabotage::EarlySend) {
+        if early {
             self.lanes[lane].queue.insert(number, number);
             self.attend(lane);
         }

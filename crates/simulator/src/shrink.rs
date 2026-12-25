@@ -14,7 +14,7 @@ pub fn shrink(setup: &Arc<Setup>, life: Life) -> Life {
         let before = best.life.actions.clone();
         best.remove_runs();
         best.simplify();
-        if best.life.actions.len() <= 40 {
+        if best.life.actions.len() <= 60 {
             best.remove_pairs();
         }
         if best.life.actions == before {

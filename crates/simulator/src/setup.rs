@@ -22,6 +22,8 @@ pub struct Setup {
     pub sector: usize,
     pub events: Vec<Planned>,
     pub producers: u8,
+    /// The first start is already over when the life begins.
+    pub settled: bool,
     /// Feeds the jitter of the engine.
     pub seed: u64,
     pub weather: Weather,
@@ -61,13 +63,20 @@ fn secret(random: &mut Random) -> Vec<u8> {
 
 const PLACES: [&str; 3] = ["shop", "bank", "post"];
 
+fn destinations(count: u8, random: &mut Random) -> Vec<Destination> {
+    PLACES[..count as usize]
+        .iter()
+        .map(|&name| Destination { name: name.into(), secret: secret(random) })
+        .collect()
+}
+
 impl Setup {
     /// A life of any kind. One in four is busy: many events, small segments and
     /// a short memory, so that the log is cleaned again and again.
     pub fn draw(seed: u64, sabotage: Option<Sabotage>) -> Self {
         let random = &mut Random::new(seed);
         let busy = random.once_in(4);
-        let destinations = 1 + random.under(3) as u8;
+        let places = 1 + random.under(3) as u8;
         let producers = 1 + random.under(3) as u8;
         let poisonous = random.once_in(3);
         let count = if busy { 10 + random.under(17) } else { 2 + random.under(9) };
@@ -75,7 +84,7 @@ impl Setup {
             let size = if busy { 5 } else { [0, 5, 20, 80, 200][random.under(5) as usize] };
             Planned {
                 producer: random.under(producers as u64) as u8,
-                destination: random.under(destinations as u64) as u8,
+                destination: random.under(places as u64) as u8,
                 key: format!("k{}", letter(event)),
                 body: format!("{}{}", letter(event), ".".repeat(random.under(size + 1) as usize))
                     .into_bytes()
@@ -85,10 +94,7 @@ impl Setup {
         });
         let events: Vec<_> = events.collect();
         let config = Config {
-            destinations: PLACES[..destinations as usize]
-                .iter()
-                .map(|&name| Destination { name: name.into(), secret: secret(random) })
-                .collect(),
+            destinations: destinations(places, random),
             segment_bytes: 150 + random.under(if busy { 100 } else { 700 }) as u32,
             log_bytes: 1 << 20,
             memory_bytes: [0, 100, 10_000][random.under(3) as usize],
@@ -124,6 +130,57 @@ impl Setup {
         let length = if busy { 100 + random.under(500) } else { 20 + random.under(180) };
         let weather = Weather { length: length as u32, ..weather };
         let sector = [8, 16, 32, 64, 512][random.under(5) as usize];
-        Self { config, sector, events, producers, seed: random.word(), weather }
+        let settled = !random.once_in(4);
+        Self { config, sector, events, producers, settled, seed: random.word(), weather }
+    }
+
+    /// A life small enough to be looked at: a few short events, small sectors.
+    pub fn small(seed: u64, sabotage: Option<Sabotage>) -> Self {
+        let random = &mut Random::new(seed);
+        let count = 3 + random.under(4) as u8;
+        let events = (0..count).map(|event| Planned {
+            producer: random.under(2) as u8,
+            destination: random.under(2) as u8,
+            key: format!("k{}", letter(event)),
+            body: format!("order {}", letter(event)).into_bytes().into(),
+            poison: false,
+        });
+        let events = events.collect();
+        // Half of these lives show several segments, and their cleaning.
+        let narrow = random.once_in(2);
+        let config = Config {
+            destinations: destinations(2, random),
+            segment_bytes: if narrow { 240 } else { 1 << 20 },
+            log_bytes: 1 << 20,
+            memory_bytes: 10_000,
+            body_bytes: 1000,
+            timeout: 1000,
+            first_delay: 100,
+            longest_delay: 3000,
+            refusals: 2,
+            patience: 3_600_000,
+            lazy_sync: 700,
+            retention: if narrow { 0 } else { 3_600_000 },
+            sabotage,
+        };
+        let mut some = |weight: u32| if random.once_in(2) { 0 } else { weight };
+        let weather = Weather {
+            length: 60,
+            submit: 20,
+            disk: 60,
+            arrive: 40,
+            elapse: 4,
+            lose: some(3),
+            repeat: some(3),
+            sleep: 0,
+            calendar: 0,
+            mood: some(3),
+            replay: some(6),
+            kill: some(3),
+            cut: some(4),
+            disk_fails: some(3),
+            rot: some(20),
+        };
+        Self { config, sector: 16, events, producers: 2, settled: true, seed: random.word(), weather }
     }
 }

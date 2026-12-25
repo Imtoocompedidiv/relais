@@ -94,8 +94,6 @@ pub enum Fact {
     Halted,
 }
 
-/// How often lives reach the situations that matter. A simulator that never
-/// meets a torn record proves nothing about torn records.
 /// Counters under one name, so that none is forgotten when they are added or shown.
 macro_rules! tally {
     ($($name:ident),+ $(,)?) => {
@@ -205,7 +203,30 @@ impl World {
             setup,
         };
         world.boot();
+        while world.setup.settled && !world.ready() {
+            world.disk_works();
+        }
         world
+    }
+
+    /// The same action, on the message that resembles most the one it names if
+    /// that one is not on the network. Taking an action out of a life shifts the
+    /// labels of those that follow, which must keep their meaning.
+    pub fn adapt(&self, action: Action) -> Action {
+        let nearest = |label: Label| {
+            let same = |message: &&Message| message.label.kind == label.kind;
+            let distance = |message: &&Message| {
+                let Label { event, nth, .. } = message.label;
+                (event.abs_diff(label.event), nth.abs_diff(label.nth))
+            };
+            self.wire.iter().filter(same).min_by_key(distance).map_or(label, |message| message.label)
+        };
+        match action {
+            Action::Arrive(label) => Action::Arrive(nearest(label)),
+            Action::Lose(label) => Action::Lose(nearest(label)),
+            Action::Repeat(label) => Action::Repeat(nearest(label)),
+            action => action,
+        }
     }
 
     pub fn ready(&self) -> bool {

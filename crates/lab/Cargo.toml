@@ -6,4 +6,5 @@ license.workspace = true
 
 [dependencies]
 engine = { path = "../engine", features = ["sabotage"] }
+relais = { path = "../relais" }
 simulator = { path = "../simulator" }

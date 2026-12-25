@@ -111,6 +111,7 @@ name = "lab"
 version = "1.0.0"
 dependencies = [
  "engine",
+ "relais",
  "simulator",
 ]
 

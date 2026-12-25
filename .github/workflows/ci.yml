@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main, refonte]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # New versions bring new lints. This one is known to pass.
+  RUSTUP_TOOLCHAIN: 1.97.1
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal --component rustfmt,clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --release --all-targets -- --deny warnings
+      - run: cargo test --release
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Alone, so that the faults of the workbench do not end up in it.
+      - run: cargo build --release --package relais
+      - name: The real program, seen from outside
+        run: node --test tests/service.test.mjs tests/log.test.mjs
+
+  lives:
+    name: Simulated lives
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --package lab
+      - run: mkdir -p results
+      - run: ./target/release/lab lives --count 1000000 --write results/lives.json
+      - run: ./target/release/lab faults --campaigns 20 --write results/faults.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lives
+          path: results
+
+  ordeal:
+    name: The real program, killed and unplugged
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --package lab
+      - run: cargo build --release --package relais --features sabotage
+      - run: cp target/release/relais target/release/relais-with-faults
+      - run: cargo build --release --package relais
+      - run: mkdir -p results
+      - name: SIGKILL, 3000 times
+        run: ./target/release/lab kill --kills 3000 --write results/kill.json
+      - name: Power cuts on ext4, 150 times
+        run: ./target/release/lab plug --cuts 150 --write results/plug.json
+      - name: A program that never calls fsync survives SIGKILL
+        run: ./target/release/lab kill --kills 300 --program target/release/relais-with-faults --fault MissingSync
+      - name: It does not survive power cuts
+        run: |
+          if ./target/release/lab plug --cuts 20 --program target/release/relais-with-faults --fault MissingSync; then
+            echo "The loss went unnoticed"; exit 1
+          fi
+      - name: Speed
+        run: ./target/release/lab bench --write results/bench.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ordeal
+          path: results
