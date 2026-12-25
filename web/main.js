@@ -1,6 +1,7 @@
 import { drawSide, fileName, listRecords } from './bytes.js';
 import { BEYOND, NO_FAULT, load } from './engine.js';
 import { narrate } from './narration.js';
+import { longDate, proofs } from './proofs.js';
 import { ALL_KEPT, NOTHING_KEPT, Stage } from './stage.js';
 import { languages, texts } from './texts.js';
 
@@ -369,7 +370,7 @@ function drawTexts() {
 const heads = (names) => names.map((name) => Object.assign(node('th', '', name), { scope: 'col' }));
 
 function drawFigures() {
-  const { faults, lives, kill, plug, bench, exhaustive, run } = figures;
+  const { faults, bench, run } = figures;
   const chosen = new FormData($('hunt')).get('fault');
   $('fault-columns').replaceChildren(...heads(t().faultColumns));
   $('faults').replaceChildren(
@@ -383,16 +384,17 @@ function drawFigures() {
   );
   $('faults-note').textContent = t().faultsNote(count(faults[0].campaigns));
 
-  const proofs = [
-    [t().proofs.lives(lives, count), `lab lives --count ${lives.lives}`],
-    [t().proofs.exhaustive(exhaustive, count), 'cargo test --release --package simulator every_power_cut'],
-    [t().proofs.faults({ faults: faults.length, campaigns: faults[0].campaigns }, count), `lab faults --campaigns ${faults[0].campaigns}`],
-    [t().proofs.kill(kill, count), `lab kill --kills ${kill.kills}`],
-    [t().proofs.plug(plug, count), `lab plug --cuts ${plug.cuts}`],
-  ];
+  // On a narrow screen the cells are stacked: the roles keep it a table.
+  const row = ([what, result, command]) => {
+    const cells = [node('td', 'what', what), node('td', '', result), node('td', '', node('code', '', command))];
+    cells.forEach((cell) => cell.setAttribute('role', 'cell'));
+    const made = node('tr', '', ...cells);
+    made.setAttribute('role', 'row');
+    return made;
+  };
   $('proofs').replaceChildren(
     node('thead', '', node('tr', '', ...heads(t().proofColumns))),
-    node('tbody', '', ...proofs.map(([[what, result], command]) => node('tr', '', node('td', '', what), node('td', '', result), node('td', '', node('code', '', command))))),
+    node('tbody', '', ...proofs(t(), figures, count).map(row)),
   );
   $('speed').replaceChildren(
     node('thead', '', node('tr', '', ...heads(t().speedColumns))),
@@ -404,8 +406,7 @@ function drawFigures() {
       ),
     ),
   );
-  const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(run.date));
-  $('run').textContent = t().proofRun(date);
+  $('run').textContent = t().proofRun(longDate(lang, run.date));
   $('run').href = run.url;
   $('speed-note').textContent = t().speedNote(bench, count);
 }

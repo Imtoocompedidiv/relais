@@ -90,7 +90,7 @@ These mistakes were chosen by the author of the engine, who may have overlooked 
 Each event is on the disk before its producer has its receipt.
 
 <!-- speed -->
-| Connections | Events per second | Median latency | 99th percentile |
+| Connections | Events accepted per second | Half of them within | 99% of them within |
 | --: | --: | --: | --: |
 | 1 | 3,069 | 0.30 ms | 0.58 ms |
 | 8 | 12,219 | 0.62 ms | 1.23 ms |

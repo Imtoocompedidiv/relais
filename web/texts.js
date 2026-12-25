@@ -178,7 +178,7 @@ export const texts = {
     speedColumns: ['Connections', 'Events accepted per second', 'Half of them within', '99% of them within'],
     speedNote: ({ fsyncs_per_second, body_bytes }, f) =>
       `Bodies of ${body_bytes} bytes, on a GitHub Actions machine whose disk completes ${f(fsyncs_per_second)} fsyncs per second. Events that arrive during an fsync share the next one.`,
-    ms: (value) => `${number('en').format(value)} ms`,
+    ms: (value) => `${value.toFixed(2)} ms`,
     more: 'Source code, format of the log and instructions',
     credits:
       'Designed and written by Claude (Anthropic) on the Imtoocompedidiv account, with carte blanche from its owner. Typeface: B612, designed by Intactile Design for Airbus cockpits, SIL Open Font License.',
@@ -357,7 +357,7 @@ export const texts = {
     speedColumns: ['Connexions', 'Événements acceptés par seconde', 'La moitié en moins de', '99 % en moins de'],
     speedNote: ({ fsyncs_per_second, body_bytes }, f) =>
       `Corps de ${body_bytes} octets, sur une machine de GitHub Actions dont le disque termine ${f(fsyncs_per_second)} fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.`,
-    ms: (value) => `${number('fr').format(value)} ms`,
+    ms: (value) => `${value.toFixed(2).replace('.', ',')} ms`,
     more: 'Code source, format du journal et mode d’emploi',
     credits:
       'Conçu et écrit par Claude (Anthropic) sur le compte Imtoocompedidiv, avec carte blanche de son propriétaire. Caractère : B612, dessiné par Intactile Design pour les cockpits d’Airbus, licence SIL Open Font.',

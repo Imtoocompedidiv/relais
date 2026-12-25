@@ -652,7 +652,8 @@ main > section + section {
   max-width: 44rem;
 }
 .prose p,
-.prose + p {
+.prose + p,
+.note + .prose {
   margin-top: 12px;
 }
 table {
@@ -727,8 +728,7 @@ td.figure {
   gap: 48px 72px;
 }
 .promise li {
-  max-width: 40rem;
-  padding-block: 12px;
+  padding: 12px 10% 12px 0;
   border-bottom: 1px solid var(--line);
 }
 .promise ul {
@@ -744,10 +744,10 @@ td.figure {
 #speed {
   max-width: 52rem;
 }
-#proofs td:first-child {
+#proofs th:first-child {
   width: 30%;
 }
-#proofs td:last-child {
+#proofs th:last-child {
   width: 26%;
 }
 .records {
@@ -878,8 +878,40 @@ footer p + p {
   main > section + section {
     margin-top: 64px;
   }
-  .proof .scroll table {
-    min-width: 640px;
+  .promise li {
+    padding-right: 0;
+  }
+  #faults td:first-child {
+    width: 100%;
+  }
+  #faults .figure,
+  #fault-columns th:last-child {
+    width: auto;
+    padding-right: 0;
+    text-align: right;
+  }
+  #faults tr:has(input:checked) .figure {
+    padding-right: 8px;
+  }
+  #proofs thead {
+    display: none;
+  }
+  #proofs :is(tbody, tr, td) {
+    display: block;
+  }
+  #proofs td {
+    padding: 4px 0 0;
+    border: 0;
+  }
+  #proofs tr {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  #proofs .what {
+    font-weight: 700;
+  }
+  #speed :is(th, td) {
+    padding-right: 10px;
   }
 }
 
