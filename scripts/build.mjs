@@ -15,6 +15,7 @@ copyFileSync(new URL(`target/${target}/release/relais_wasm.wasm`, root), new URL
 // The figures shown by the page are those of the README files.
 cpSync(new URL('data/', root), new URL('site/data/', root), { recursive: true });
 mkdirSync(new URL('site/fonts/', root), { recursive: true });
+copyFileSync(new URL('node_modules/@fontsource/b612/LICENSE', root), new URL('site/fonts/OFL.txt', root));
 for (const [family, weights] of [['b612', [400, 700]], ['b612-mono', [400, 700]]]) {
   for (const weight of weights) {
     const name = `${family}-latin-${weight}-normal.woff2`;
