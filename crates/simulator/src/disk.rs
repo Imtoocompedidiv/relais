@@ -50,12 +50,23 @@ pub struct Fate {
     pub stale: bool,
 }
 
+/// What the last power cut had to decide, in the order of the bits of [`Fate`].
+#[derive(Clone, Default)]
+pub struct Stakes {
+    /// Dirty sectors: their file, their rank in it, and where their content ends.
+    pub sectors: Vec<(u32, usize, usize)>,
+    /// Files whose length had changed.
+    pub lengths: Vec<u32>,
+    pub names: Vec<Naming>,
+}
+
 #[derive(Clone)]
 pub struct Disk {
     pub sector: usize,
     pub files: BTreeMap<u32, File>,
     pub queue: VecDeque<DiskOp>,
     pub namings: Vec<Naming>,
+    pub stakes: Stakes,
 }
 
 fn bit(mask: u64, rank: usize) -> bool {
@@ -64,7 +75,13 @@ fn bit(mask: u64, rank: usize) -> bool {
 
 impl Disk {
     pub fn new(sector: usize) -> Self {
-        Self { sector, files: BTreeMap::new(), queue: VecDeque::new(), namings: Vec::new() }
+        Self {
+            sector,
+            files: BTreeMap::new(),
+            queue: VecDeque::new(),
+            namings: Vec::new(),
+            stakes: Stakes::default(),
+        }
     }
 
     /// Carries out the oldest order.
@@ -117,32 +134,33 @@ impl Disk {
     pub fn cut(&mut self, fate: Fate) {
         self.abandon(fate.done);
         let sector = self.sector;
-        let mut rank = 0;
+        let mut stakes = Stakes { names: std::mem::take(&mut self.namings), ..Stakes::default() };
         let mut previous = Vec::new();
-        for file in self.files.values_mut() {
+        for (&segment, file) in &mut self.files {
             let before = file.platter.clone();
             let filler: &[u8] = if fate.stale { &previous } else { &[] };
             for dirty in std::mem::take(&mut file.dirty) {
-                if bit(fate.kept, rank) {
+                if bit(fate.kept, stakes.sectors.len()) {
                     file.save(dirty, sector, filler);
                 }
-                rank += 1;
+                stakes.sectors.push((segment, dirty, file.cache.len().min((dirty + 1) * sector)));
             }
             previous = before;
         }
-        for file in self.files.values_mut() {
+        for (&segment, file) in &mut self.files {
             if std::mem::take(&mut file.resized) {
-                if bit(fate.kept, rank) {
+                if bit(fate.kept, stakes.sectors.len() + stakes.lengths.len()) {
                     file.platter.resize(file.cache.len(), 0);
                 }
-                rank += 1;
+                stakes.lengths.push(segment);
             }
         }
-        for (rank, naming) in std::mem::take(&mut self.namings).into_iter().enumerate() {
+        for (rank, &naming) in stakes.names.iter().enumerate() {
             if bit(fate.names as u64, rank) {
                 self.name(naming);
             }
         }
+        self.stakes = stakes;
         self.files.retain(|_, file| file.named);
         for file in self.files.values_mut() {
             file.cache.clone_from(&file.platter);

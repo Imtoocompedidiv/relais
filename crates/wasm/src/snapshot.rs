@@ -40,7 +40,7 @@ pub fn snapshot(world: &World) -> String {
         "{{\"step\":{},\"on\":{},\"dark\":{},\"ready\":{},\"over\":{},\"sector\":{},\"durable\":{},\"end\":{},\
          \"halt\":{},\"violation\":{},\"digest\":\"{:016x}\",\
          \"report\":{{\"segments\":{},\"records\":{},\"cut\":{},\"unopened\":{},\"rewritten\":{}}},\
-         \"events\":{},\"lanes\":{},\"wire\":{},\"queue\":{},\"files\":{},\"exposed\":{},\"namings\":{},\"facts\":{}}}",
+         \"events\":{},\"lanes\":{},\"wire\":{},\"queue\":{},\"files\":{},\"stakes\":{},\"facts\":{}}}",
         world.step,
         world.on,
         world.dark,
@@ -62,8 +62,7 @@ pub fn snapshot(world: &World) -> String {
         wire(world),
         queue(world),
         files(world, &letters),
-        exposed(world),
-        namings(world),
+        stakes(world),
         list(world.facts.iter().flatten().map(fact)),
     )
 }
@@ -232,26 +231,19 @@ fn record(
     )
 }
 
-/// What the next power cut decides, in the order of the bits of `Fate::kept`:
-/// a sector, or the length of a file.
-fn exposed(world: &World) -> String {
-    let files = || world.disk.files.iter();
-    let sectors = files().flat_map(|(segment, file)| {
-        file.dirty.iter().map(move |sector| format!("{{\"segment\":{segment},\"sector\":{sector}}}"))
+/// What the last power cut had to decide, in the order of the bits of its fate:
+/// sectors, then lengths of files, and apart from them names of files.
+fn stakes(world: &World) -> String {
+    let stakes = &world.disk.stakes;
+    let sectors = stakes
+        .sectors
+        .iter()
+        .map(|(segment, sector, end)| format!("{{\"segment\":{segment},\"sector\":{sector},\"end\":{end}}}"));
+    let names = stakes.names.iter().map(|naming| match naming {
+        Naming::Create(segment) => format!("{{\"segment\":{segment},\"created\":true}}"),
+        Naming::Remove(segment) => format!("{{\"segment\":{segment},\"created\":false}}"),
     });
-    let lengths = files()
-        .filter(|(_, file)| file.resized)
-        .map(|(segment, _)| format!("{{\"segment\":{segment},\"sector\":null}}"));
-    list(sectors.chain(lengths))
-}
-
-/// Creations and removals that no fsync has made certain, in the order of the
-/// bits of `Fate::names`.
-fn namings(world: &World) -> String {
-    list(world.disk.namings.iter().map(|naming| match naming {
-        Naming::Create(segment) => format!("{{\"create\":{segment}}}"),
-        Naming::Remove(segment) => format!("{{\"remove\":{segment}}}"),
-    }))
+    format!("{{\"sectors\":{},\"lengths\":{:?},\"names\":{}}}", list(sectors), stakes.lengths, list(names))
 }
 
 fn fact(fact: &Fact) -> String {
@@ -263,7 +255,7 @@ fn fact(fact: &Fact) -> String {
         Fact::Sent { event, again: repeated } => again("sent", event, repeated),
         Fact::Closed { event } => of("closed", event),
         Fact::Lost(label) => of("lost", label.event),
-        Fact::Submitted { event } => of("submitted", event),
+        Fact::Submitted { event, known } => again("submitted", event, known),
         Fact::Disk { order, segment, size, failed } => format!(
             "{{\"fact\":\"disk\",\"order\":\"{order}\",\"segment\":{segment},\"size\":{size},\"failed\":{failed}}}"
         ),

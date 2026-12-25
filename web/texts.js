@@ -14,12 +14,12 @@ export const texts = {
     pull: 'Pull the plug',
     plugBack: 'Plug it back in',
     restart: 'Start the program again',
-    next: 'Next step',
-    back: 'Previous step',
+    next: 'Next',
+    back: 'Back',
     play: 'Play',
     pause: 'Pause',
     another: 'Another life',
-    life: 'Life',
+    life: 'Life number',
     step: (at, end) => (end > at ? `Step ${at} of ${end}` : `Step ${at}`),
     timeline: 'Position in this life',
     copy: 'Copy a link to this moment',
@@ -72,14 +72,21 @@ export const texts = {
       settled: (event) => `${event} delivered`,
       trim: () => 'old files useless',
     },
-    legend: { dirty: 'only in the cache', missing: 'not on the disk', bad: 'not a record' },
+    flaws: { unfinished: 'unfinished', damaged: 'damaged' },
     fateTitle: 'You decide what the disk had time to do',
-    fate: (count, outcomes) =>
-      count === 0
-        ? 'Nothing was waiting in the cache: everything written had been saved.'
-        : `${count === 1 ? 'One sector was' : `${count} sectors were`} still in the cache. The disk may have saved any of them on its own, in any order: ${outcomes} outcomes are possible. Click a sector to change its fate.`,
-    fateNone: 'It saved none',
-    fateAll: 'It saved all',
+    fate: (sectors, outcomes) =>
+      `${
+        sectors === 0
+          ? 'Every byte was saved. The rest was still waiting.'
+          : `${sectors === 1 ? 'One sector was' : `${sectors} sectors were`} still in the cache. Click a sector to change its fate.`
+      } The disk may have saved any part of it on its own, in any order: up to ${outcomes} outcomes.`,
+    others: {
+      length: (file) => `New length of ${file} saved`,
+      name: (file) => `Name of ${file} saved`,
+      removal: (file) => `Removal of ${file} saved`,
+    },
+    fateNone: 'It saved nothing',
+    fateAll: 'It saved everything',
     fateDraw: 'Draw at random',
     sector: (rank, kept) => `Sector ${rank}, ${kept ? 'saved' : 'lost'}`,
     records: 'The log, record by record',
@@ -91,7 +98,7 @@ export const texts = {
       }.`,
     sound: 'Replay with the sound program',
     broken: 'Broken promise',
-    kept: 'With the sound program, the same accidents break no promise.',
+    kept: 'The same accidents, with the sound program.',
     leave: 'Back to the sound program',
     breakTitle: 'Break the program',
     breakIntro:
@@ -185,12 +192,12 @@ export const texts = {
     pull: 'Débrancher',
     plugBack: 'Rebrancher',
     restart: 'Relancer le programme',
-    next: 'Étape suivante',
-    back: 'Étape précédente',
+    next: 'Avancer',
+    back: 'Reculer',
     play: 'Lecture',
     pause: 'Pause',
     another: 'Une autre vie',
-    life: 'Vie',
+    life: 'Vie numéro',
     step: (at, end) => (end > at ? `Étape ${at} sur ${end}` : `Étape ${at}`),
     timeline: 'Position dans cette vie',
     copy: 'Copier un lien vers cet instant',
@@ -243,14 +250,21 @@ export const texts = {
       settled: (event) => `${event} livrée`,
       trim: () => 'anciens fichiers inutiles',
     },
-    legend: { dirty: 'seulement dans le cache', missing: 'absent du disque', bad: 'illisible' },
+    flaws: { unfinished: 'inachevé', damaged: 'abîmé' },
     fateTitle: 'À vous de choisir ce que le disque a eu le temps de faire',
-    fate: (count, outcomes) =>
-      count === 0
-        ? 'Rien n’attendait dans le cache : tout ce qui était écrit était enregistré.'
-        : `${count === 1 ? 'Un secteur était' : `${count} secteurs étaient`} encore dans le cache. Le disque a pu en enregistrer de lui-même, dans n’importe quel ordre : ${outcomes} issues sont possibles. Cliquez sur un secteur pour changer son sort.`,
-    fateNone: 'Il n’en a enregistré aucun',
-    fateAll: 'Il les a tous enregistrés',
+    fate: (sectors, outcomes) =>
+      `${
+        sectors === 0
+          ? 'Tous les octets étaient enregistrés. Le reste attendait encore.'
+          : `${sectors === 1 ? 'Un secteur était' : `${sectors} secteurs étaient`} encore dans le cache. Cliquez sur un secteur pour changer son sort.`
+      } Le disque a pu en enregistrer n’importe quelle partie de lui-même, dans n’importe quel ordre : jusqu’à ${outcomes} issues.`,
+    others: {
+      length: (file) => `Nouvelle longueur de ${file} enregistrée`,
+      name: (file) => `Nom de ${file} enregistré`,
+      removal: (file) => `Suppression de ${file} enregistrée`,
+    },
+    fateNone: 'Il n’a rien enregistré',
+    fateAll: 'Il a tout enregistré',
     fateDraw: 'Tirer au sort',
     sector: (rank, kept) => `Secteur ${rank}, ${kept ? 'enregistré' : 'perdu'}`,
     records: 'Le journal, enregistrement par enregistrement',
@@ -262,7 +276,7 @@ export const texts = {
       }.`,
     sound: 'Rejouer avec le programme sain',
     broken: 'Promesse rompue',
-    kept: 'Avec le programme sain, les mêmes accidents ne rompent aucune promesse.',
+    kept: 'Les mêmes accidents, avec le programme sain.',
     leave: 'Revenir au programme sain',
     breakTitle: 'Casser le programme',
     breakIntro:

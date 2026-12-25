@@ -42,8 +42,10 @@ pub enum Fact {
         event: u8,
     },
     Lost(Label),
+    /// `known` if the service already had this event.
     Submitted {
         event: u8,
+        known: bool,
     },
     /// Bytes, or sectors for an fsync.
     Disk {
@@ -398,7 +400,8 @@ impl World {
         match message.content {
             Content::Request => {
                 if self.ready() {
-                    self.tell(Fact::Submitted { event });
+                    let (events, told) =
+                        (self.engine.totals().events, self.facts.as_ref().map_or(0, Vec::len));
                     let planned = &self.setup.events[event as usize];
                     let input = Input::Submit {
                         client: (event as u64) << 8 | nth as u64,
@@ -409,6 +412,10 @@ impl World {
                         body: planned.body.clone(),
                     };
                     self.feed(input);
+                    let known = self.engine.totals().events == events;
+                    if let Some(facts) = &mut self.facts {
+                        facts.insert(told, Fact::Submitted { event, known });
+                    }
                 } else {
                     self.tell(Fact::Closed { event });
                 }

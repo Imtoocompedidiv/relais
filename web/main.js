@@ -1,7 +1,7 @@
-import { drawSide, listRecords } from './bytes.js';
+import { drawSide, fileName, listRecords } from './bytes.js';
 import { NO_FAULT, load } from './engine.js';
 import { narrate } from './narration.js';
-import { Stage } from './stage.js';
+import { ALL_KEPT, NOTHING_KEPT, Stage } from './stage.js';
 import { languages, texts } from './texts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -92,7 +92,7 @@ function drawProgram(state) {
 const perLine = () => ($('cache').clientWidth >= 330 ? 32 : 16);
 
 function drawBytes() {
-  const { now, before, action, cut } = stage;
+  const { now, before, action, fate } = stage;
   const shared = { perLine: perLine(), texts: t() };
   const arrived = new Set();
   if (action === 'd' && before) {
@@ -102,20 +102,23 @@ function drawBytes() {
     }
   }
   const reading = !now.ready && now.on && now.facts.some(({ order }) => order === 'read');
-  const fate = cut && now.dark ? { sectors: stage.choices, toggle } : null;
   $('cache').replaceChildren(...(now.dark ? [] : drawSide(now, 'cache', shared)));
-  $('platter').replaceChildren(...drawSide(now, 'platter', { ...shared, arrived, fate, reading }));
+  $('platter').replaceChildren(...drawSide(now, 'platter', { ...shared, arrived, reading, choices: fate ? stage.choices.sectors : [], decide }));
   $('records').replaceChildren(listRecords(now, t()));
 }
 
 function drawFate() {
-  const { cut, now } = stage;
-  const open = Boolean(cut) && now.dark;
-  $('fate').hidden = !open;
-  if (!open) return;
-  const sectors = stage.choices.filter(({ sector }) => sector !== null).length;
-  $('fate-count').textContent = t().fate(sectors, count(2 ** sectors));
-  $('fate-choices').hidden = sectors === 0;
+  const { sectors, others } = stage.choices;
+  const all = sectors.length + others.length;
+  $('fate').hidden = all === 0;
+  $('fate-count').textContent = t().fate(sectors.length, count(2 ** all));
+  $('fate-others').replaceChildren(
+    ...others.map(({ segment, what, kept, toggled }) => {
+      const input = Object.assign(node('input'), { type: 'checkbox', checked: kept });
+      input.addEventListener('change', () => decide(toggled));
+      return node('label', '', input, node('span', '', t().others[what](fileName(segment))));
+    }),
+  );
 }
 
 function drawFault() {
@@ -166,12 +169,10 @@ function draw() {
 /** The cord hangs from the plug and enters the machine from above. */
 function drawCable() {
   const box = $('cable').getBoundingClientRect();
-  const machine = document.querySelector('.machine').getBoundingClientRect();
-  const out = stage.now.dark;
-  const from = { x: 60 + (out ? 44 : 0), y: 36 + (out ? 14 : 0) };
-  const to = { x: Math.max(from.x + 60, machine.left - box.left + Math.min(90, machine.width / 4)), y: Math.max(box.height, machine.top - box.top) };
-  const sag = out ? 70 : 26;
-  $('cord').setAttribute('d', `M${from.x} ${from.y}C${from.x + 70} ${from.y + sag} ${to.x} ${from.y - 10} ${to.x} ${to.y}`);
+  const bottom = document.querySelector('.machine').getBoundingClientRect().top - box.top;
+  const [x, y] = stage.now.dark ? [104, 52] : [60, 36];
+  const right = box.width - 12;
+  $('cord').setAttribute('d', `M${x} ${y}C${x + 40} ${y + 6} ${right} ${y + 4} ${right} ${Math.min(y + 56, bottom)}V${bottom}`);
 }
 
 // What the visitor does
@@ -194,14 +195,19 @@ function play() {
   playing = setTimeout(tick, 0);
 }
 
-function toggle(bit) {
-  const { kept, names } = stage.cut.fate;
-  stage.decide(kept ^ (1n << BigInt(bit)), names);
+/** Changes the outcome of the power cut, and keeps the keyboard where it was. */
+function decide(fate) {
+  const controls = () => [...document.querySelectorAll('#platter button, #fate input, #fate button')];
+  const rank = controls().indexOf(document.activeElement);
+  stage.decide(fate);
   draw();
-  document.querySelector(`#platter [data-bit="${bit}"]`)?.focus();
+  controls()[rank]?.focus();
 }
 
-const lottery = () => BigInt(Math.floor(Math.random() * 2 ** 32)) | (BigInt(Math.floor(Math.random() * 2 ** 32)) << 32n);
+const lottery = () => {
+  const [low, high, names] = crypto.getRandomValues(new Uint32Array(3));
+  return { kept: (BigInt(high) << 32n) | BigInt(low), names: BigInt(names & 0xff) };
+};
 
 function show(life, step) {
   pause();
@@ -218,7 +224,7 @@ function leaveSearch() {
 function wire() {
   $('plug').addEventListener('click', () => {
     pause();
-    if (stage.now.on) stage.pull(lottery() & lottery(), 0xff);
+    if (stage.now.on) stage.pull(lottery());
     else stage.interrupt('b');
     draw();
   });
@@ -252,9 +258,9 @@ function wire() {
     leaveSearch();
     show({ seed: stage.seed + 1, fault: NO_FAULT }, FIRST_STEP);
   });
-  $('fate-none').addEventListener('click', () => (stage.decide(0n, 0), draw()));
-  $('fate-all').addEventListener('click', () => (stage.decide(0xffffffffffffffffn, 0xff), draw()));
-  $('fate-draw').addEventListener('click', () => (stage.decide(lottery(), 0xff), draw()));
+  $('fate-none').addEventListener('click', () => decide(NOTHING_KEPT));
+  $('fate-all').addEventListener('click', () => decide(ALL_KEPT));
+  $('fate-draw').addEventListener('click', () => decide(lottery()));
   $('copy').addEventListener('click', async () => {
     location.hash = address();
     await navigator.clipboard.writeText(location.href);
@@ -263,7 +269,6 @@ function wire() {
   });
   $('sound').addEventListener('click', () => {
     const { seed, script } = hunted;
-    hunted = { ...hunted, compared: true };
     show({ seed, fault: NO_FAULT, script: [...script] });
     play();
   });

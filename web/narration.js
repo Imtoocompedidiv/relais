@@ -1,6 +1,9 @@
 // Tells what has just happened, from the facts reported by the simulator.
 // `before` and `now` are two consecutive states of the same life.
 
+const sound = (records) => (records === 1 ? 'one record is sound' : `${records} records are sound`);
+const intact = (records) => (records === 1 ? 'un enregistrement est intact' : `${records} enregistrements sont intacts`);
+
 const say = {
   en: {
     begin: 'The program is ready. Its log holds two records: the header of the file, and a mark that says it has started.',
@@ -10,22 +13,31 @@ const say = {
     lost: (e) => `A message about ${e} is lost on the network.`,
     submitted: (e) => `The program receives ${e}. Before it answers, it asks the disk to write the order down and to save it.`,
     known: (e) => `The program knows ${e} already: same key, same event, same receipt.`,
-    knownEarly: (e) => `The program knows ${e} already, but it is not saved yet. This second request will wait too.`,
+    knownEarly: (e) => `The program knows ${e} already, but it is not saved yet. This request will wait too.`,
+    queued: (e) => `The program receives ${e}. The disk is busy: ${e} will be part of its next write.`,
     write: (size) => `The disk has taken ${size} bytes. They are in its cache, in memory: a power cut now would erase them.`,
     sync: 'fsync has ended: what was in the cache is on the disk.',
+    syncNothing: 'fsync has ended. There was nothing left to save.',
+    syncLies: 'This fsync says that all is well. Yet the disk still lacks what the first one could not save.',
     accepted: (e) => `${e} is saved, so the program sends the receipt.`,
     writtenOnly: (e) => `${e} is written, and the program already sends the receipt.`,
     create: 'The file is full. The program starts another one.',
-    names: 'The directory is saved too: a power cut would no longer make the new file disappear.',
+    createFirst: 'The program creates its file again.',
+    names: 'The names of the files are saved too.',
+    namesNew: 'The name of the new file is saved too: a power cut would no longer make it disappear.',
     truncate: 'The unfinished end of the log is cut.',
     remove: 'The oldest file is no longer useful. The program removes it.',
-    list: 'The program has just started and knows nothing. It looks at which files exist.',
+    boot: 'The program starts. It knows nothing of what came before, and will learn it from its log.',
+    list: 'The program looks at which files exist.',
     body: 'The program reads an event back from its log.',
     cleaning: 'The program reads its oldest file again, to copy at the end of the log what is still useful.',
-    read: (records) => `It reads the log from the beginning: ${records} records are sound.`,
-    readCut: (records, bytes) =>
-      `It reads the log from the beginning: ${records} records are sound, then come ${bytes} bytes that are not a record. Nothing says that they had been saved, so this is a write that the power cut interrupted. The program will cut it.`,
+    read: (file, records) => `The program reads file ${file}: ${sound(records)}.`,
+    readCut: (file, records, bytes) =>
+      `The program reads file ${file}: ${sound(records)}, then come ${bytes} bytes that are not a whole record. No later record says that they had been saved, so this is an interrupted write. The program will cut it.`,
+    readDamage: (file, records) =>
+      `The program reads file ${file}: ${sound(records)}, then come damaged bytes. A later record says that they had been saved, and the program pays no attention to it: it will cut everything.`,
     unopened: 'The last file was only being created. The program starts it again.',
+    startMark: 'The program notes in its log that it has started.',
     rewrite: 'The program writes the end of the log again, over itself. Having read these bytes does not prove that they are on the disk.',
     ready: (list) => `The program is ready again.${list}`,
     recovered: (list) => ` Here is what it learned from its log: ${list}.`,
@@ -46,12 +58,14 @@ const say = {
     elapse: 'Time passes.',
     killed: 'The process is killed. Its memory is gone, but the system still holds what it had written.',
     cut: 'The power goes. Memory and cache are empty: only the disk remains.',
-    gone: (e) => `${e} is gone. Its shop had no receipt, so nothing was promised: it will send it again.`,
-    goneHeld: (e) => `${e} is gone from the disk, though its receipt had left.`,
+    partial: 'In grey, what is left of an interrupted write.',
+    nothingLost: 'Nothing was waiting in the cache, so nothing is missing.',
+    gone: (e) => `${e} is lost. Its shop has no receipt, so nothing was promised: it will send it again.`,
+    goneHeld: (e) => `${e} is not on the disk, though its receipt had left.`,
     safe: (list) => (list.length > 1 ? `${list.join(', ')} are on the disk.` : `${list[0]} is on the disk.`),
     unanswered: (e) => `${e} is on the disk, though its shop has heard nothing yet.`,
     rot: 'One bit has decayed on the disk, in data that had been saved long ago.',
-    failed: { sync: 'The disk answers that fsync has failed.', write: 'The disk answers that the write has failed.', other: 'The disk reports an error.' },
+    failed: { sync: 'The disk answers that fsync has failed. The system will not try to write these bytes again: they may stay in the cache without ever reaching the disk.', write: 'The disk answers that the write has failed.', other: 'The disk reports an error.' },
     stopped: 'The program no longer knows what the disk holds. It stops, and will read everything again when it starts.',
     damaged: 'The log says that these bytes had been saved, and they are unreadable. The program reports the damage and refuses to start: going on would mean forgetting an event without telling anyone.',
     mood: { well: (place) => `The ${place.toLowerCase()} works again.`, refusing: (place) => `The ${place.toLowerCase()} starts to refuse everything.`, overloaded: (place) => `The ${place.toLowerCase()} is overloaded.`, unreachable: (place) => `The ${place.toLowerCase()} no longer answers.` },
@@ -84,22 +98,31 @@ const say = {
     lost: (e) => `Un message au sujet de ${e} se perd sur le réseau.`,
     submitted: (e) => `Le programme reçoit ${e}. Avant de répondre, il demande au disque d’écrire la commande, puis de l’enregistrer.`,
     known: (e) => `Le programme connaît déjà ${e} : même clé, même événement, même reçu.`,
-    knownEarly: (e) => `Le programme connaît déjà ${e}, mais elle n’est pas encore enregistrée. Cette seconde demande attendra aussi.`,
+    knownEarly: (e) => `Le programme connaît déjà ${e}, mais elle n’est pas encore enregistrée. Cette demande attendra aussi.`,
+    queued: (e) => `Le programme reçoit ${e}. Le disque est occupé : ${e} fera partie de sa prochaine écriture.`,
     write: (size) => `Le disque a pris ${size} octets. Ils sont dans son cache, en mémoire : une coupure maintenant les effacerait.`,
     sync: 'fsync est terminé : ce qui était dans le cache est sur le disque.',
+    syncNothing: 'fsync est terminé. Il ne restait rien à enregistrer.',
+    syncLies: 'Cet fsync répond que tout va bien. Pourtant, il manque encore sur le disque ce que le premier n’a pas pu enregistrer.',
     accepted: (e) => `${e} est enregistrée, donc le programme envoie le reçu.`,
     writtenOnly: (e) => `${e} est écrite, et le programme envoie déjà le reçu.`,
     create: 'Le fichier est plein. Le programme en commence un autre.',
-    names: 'Le dossier est enregistré aussi : une coupure ne ferait plus disparaître le nouveau fichier.',
+    createFirst: 'Le programme crée de nouveau son fichier.',
+    names: 'Les noms des fichiers sont enregistrés aussi.',
+    namesNew: 'Le nom du nouveau fichier est enregistré aussi : une coupure ne le ferait plus disparaître.',
     truncate: 'La fin inachevée du journal est coupée.',
     remove: 'Le plus ancien fichier ne sert plus. Le programme le supprime.',
-    list: 'Le programme vient de démarrer et ne sait rien. Il regarde quels fichiers existent.',
+    boot: 'Le programme démarre. Il ne sait rien de ce qui précède, et va l’apprendre de son journal.',
+    list: 'Le programme regarde quels fichiers existent.',
     body: 'Le programme relit un événement dans son journal.',
     cleaning: 'Le programme relit son plus ancien fichier, pour recopier à la fin du journal ce qui sert encore.',
-    read: (records) => `Il lit le journal depuis le début : ${records} enregistrements sont intacts.`,
-    readCut: (records, bytes) =>
-      `Il lit le journal depuis le début : ${records} enregistrements sont intacts, puis viennent ${bytes} octets qui n’en sont pas un. Rien ne dit qu’ils avaient été enregistrés, c’est donc une écriture interrompue par la coupure. Le programme va la couper.`,
+    read: (file, records) => `Le programme lit le fichier ${file} : ${intact(records)}.`,
+    readCut: (file, records, bytes) =>
+      `Le programme lit le fichier ${file} : ${intact(records)}, puis viennent ${bytes} octets qui ne forment pas un enregistrement entier. Aucun enregistrement postérieur ne dit qu’ils avaient été sauvés, c’est donc une écriture interrompue. Le programme va la couper.`,
+    readDamage: (file, records) =>
+      `Le programme lit le fichier ${file} : ${intact(records)}, puis viennent des octets abîmés. Un enregistrement postérieur dit qu’ils avaient été sauvés, et le programme n’en tient pas compte : il va tout couper.`,
     unopened: 'Le dernier fichier était seulement en cours de création. Le programme le recommence.',
+    startMark: 'Le programme note dans son journal qu’il a démarré.',
     rewrite: 'Le programme réécrit la fin du journal sur elle-même. Avoir lu ces octets ne prouve pas qu’ils sont sur le disque.',
     ready: (list) => `Le programme est de nouveau prêt.${list}`,
     recovered: (list) => ` Voici ce que son journal lui a appris : ${list}.`,
@@ -120,12 +143,14 @@ const say = {
     elapse: 'Du temps passe.',
     killed: 'Le processus est tué. Sa mémoire disparaît, mais le système détient encore ce qu’il avait écrit.',
     cut: 'Le courant saute. La mémoire et le cache sont vides : il ne reste que le disque.',
-    gone: (e) => `${e} a disparu. Sa boutique n’avait pas de reçu, donc rien n’était promis : elle la renverra.`,
-    goneHeld: (e) => `${e} a disparu du disque, alors que son reçu était parti.`,
+    partial: 'En gris, les restes d’une écriture interrompue.',
+    nothingLost: 'Rien n’attendait dans le cache, donc rien ne manque.',
+    gone: (e) => `${e} est perdue. Sa boutique n’a pas de reçu, donc rien n’était promis : elle la renverra.`,
+    goneHeld: (e) => `${e} n’est pas sur le disque, alors que son reçu était parti.`,
     safe: (list) => (list.length > 1 ? `${list.join(', ')} sont sur le disque.` : `${list[0]} est sur le disque.`),
     unanswered: (e) => `${e} est sur le disque, même si sa boutique n’en sait encore rien.`,
     rot: 'Un bit s’est abîmé sur le disque, dans des données enregistrées depuis longtemps.',
-    failed: { sync: 'Le disque répond que fsync a échoué.', write: 'Le disque répond que l’écriture a échoué.', other: 'Le disque signale une erreur.' },
+    failed: { sync: 'Le disque répond que fsync a échoué. Le système n’essaiera plus d’écrire ces octets : ils peuvent rester dans le cache sans jamais atteindre le disque.', write: 'Le disque répond que l’écriture a échoué.', other: 'Le disque signale une erreur.' },
     stopped: 'Le programme ne sait plus ce que contient le disque. Il s’arrête, et relira tout en redémarrant.',
     damaged: 'Le journal dit que ces octets avaient été enregistrés, et ils sont illisibles. Le programme signale le dommage et refuse de démarrer : continuer reviendrait à oublier un événement sans le dire à personne.',
     mood: { well: (place) => `La ${place.toLowerCase()} fonctionne de nouveau.`, refusing: (place) => `La ${place.toLowerCase()} se met à tout refuser.`, overloaded: (place) => `La ${place.toLowerCase()} est débordée.`, unreachable: (place) => `La ${place.toLowerCase()} ne répond plus.` },
@@ -178,6 +203,8 @@ export function narrate(lang, texts, before, now, action) {
   switch (action[0]) {
     case 'x': {
       lines.push(t.cut);
+      const { sectors, lengths, names } = now.stakes;
+      if (!sectors.length && !lengths.length && !names.length) return [t.cut, t.nothingLost];
       const saved = onDisk(now);
       const alive = now.events.filter(({ letter, accepted }) => saved.has(letter) && accepted).map(({ letter }) => letter);
       if (alive.length) lines.push(t.safe(alive));
@@ -188,10 +215,13 @@ export function narrate(lang, texts, before, now, action) {
         if (!saved.has(letter) && stage !== 'delivered') lines.push(accepted ? t.goneHeld(letter) : t.gone(letter));
         else if (saved.has(letter) && !accepted) lines.push(t.unanswered(letter));
       }
+      if (now.files.some(({ platter }) => platter.flaw && platter.flaw.witness === null)) lines.push(t.partial);
       return lines;
     }
     case 'k':
       return [t.killed];
+    case 'b':
+      return [t.boot];
     case 'o':
       return [t.rot];
     case 'm': {
@@ -202,16 +232,15 @@ export function narrate(lang, texts, before, now, action) {
       return [t.replay];
   }
 
-  for (const { fact, event: letter, again, order, size, failed } of facts) {
+  for (const { fact, event: letter, again, order, segment, size, failed } of facts) {
     if (fact === 'sent') lines.push(again ? t.sentAgain(letter, shop(letter)) : t.sent(letter, shop(letter), place(letter)));
     else if (fact === 'closed') lines.push(t.closed(letter, shop(letter)));
     else if (fact === 'lost') lines.push(t.lost(letter));
     else if (fact === 'submitted') {
-      const known = has('replied');
-      if (known) lines.push(t.known(letter));
-      else lines.push(before.events.find((other) => other.letter === letter).number === null && now.queue.length === before.queue.length ? t.knownEarly(letter) : t.submitted(letter));
+      if (again) lines.push(has('replied') ? t.known(letter) : t.knownEarly(letter));
+      else lines.push(now.queue.length > before.queue.length ? t.submitted(letter) : t.queued(letter));
     } else if (fact === 'disk' && failed) lines.push(t.failed[order] ?? t.failed.other);
-    else if (fact === 'disk') lines.push(...disk(t, before, now, order, size));
+    else if (fact === 'disk') lines.push(...disk(t, before, now, { order, segment, size }));
     else if (fact === 'replied' && !has('submitted')) lines.push(has('disk').order === 'write' ? t.writtenOnly(letter) : t.accepted(letter));
     else if (fact === 'holds') lines.push(t.holds(letter, shop(letter)));
     else if (fact === 'called') lines.push(t.called(letter, place(letter)));
@@ -232,16 +261,29 @@ export function narrate(lang, texts, before, now, action) {
   return lines.length ? lines : [t.elapse];
 }
 
-function disk(t, before, now, order, size) {
-  if (order === 'write') return [before.ready ? t.write(size) : t.rewrite];
-  if (order === 'sync') return [t.sync];
-  if (order === 'create') return [t.create];
-  if (order === 'sync-names') return [t.names];
+function disk(t, before, now, { order, segment, size }) {
+  if (order === 'write') {
+    if (before.ready) return [t.write(size)];
+    const starts = ({ files }) => files.flatMap(({ cache }) => cache.records).filter(({ kind }) => kind === 'start').length;
+    return [starts(now) > starts(before) ? t.startMark : t.rewrite];
+  }
+  if (order === 'sync') {
+    const late = ({ files }) => files.some(({ visible, cache, platter }) => visible && cache.hex !== platter.hex);
+    return [late(now) ? t.syncLies : late(before) ? t.sync : t.syncNothing];
+  }
+  if (order === 'create') return [before.ready ? t.create : t.createFirst];
+  if (order === 'sync-names') return [before.files.some(({ named, visible }) => visible && !named) ? t.namesNew : t.names];
   if (order === 'truncate') return [t.truncate];
   if (order === 'remove') return [t.remove];
   if (order === 'list') return [t.list];
   if (before.ready) return [size > 0 && now.queue.some((next) => next.order === 'write') ? t.cleaning : t.body];
+
   const { records, cut, unopened } = now.report;
-  if (cut) return [t.readCut(records, cut.bytes)];
-  return unopened ? [t.read(records), t.unopened] : [t.read(records)];
+  const found = records - before.report.records;
+  if (cut && !before.report.cut) {
+    const { platter } = now.files.find((file) => file.segment === cut.segment);
+    const damaged = platter.flaw && platter.flaw.witness !== null;
+    return [damaged ? t.readDamage(segment, found) : t.readCut(segment, found, cut.bytes)];
+  }
+  return unopened ? [t.read(segment, found), t.unopened] : [t.read(segment, found)];
 }

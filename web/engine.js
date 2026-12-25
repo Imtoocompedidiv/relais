@@ -27,7 +27,11 @@ export async function load(source) {
     suggest: () => read(calls.suggest()),
     look: () => JSON.parse(read(calls.look())),
     hunt: (from, count, fault) => calls.hunt(BigInt(from), count, fault),
-    shorten: (seed, fault) => read(calls.shorten(BigInt(seed), fault)),
+    /** Lives a guilty life again, then looks for the shortest one that fails like it. */
+    shorten(seed, fault) {
+      const [steps, actions] = read(calls.shorten(BigInt(seed), fault)).split(' ');
+      return { steps: Number(steps), actions };
+    },
     digest: (from, count) => BigInt.asUintN(64, calls.digest(BigInt(from), count)),
   };
 }

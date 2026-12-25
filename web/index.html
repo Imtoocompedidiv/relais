@@ -36,23 +36,24 @@
           </div>
         </div>
 
-        <div class="power">
-          <button type="button" id="plug" class="plug"><span id="plug-label"></span></button>
-          <svg id="cable" class="cable" aria-hidden="true">
-            <path id="cord" />
-            <g class="wall">
-              <rect x="0" y="6" width="12" height="60" rx="2" />
-              <rect x="10" y="16" width="8" height="40" rx="2" />
-            </g>
-            <g id="plug-body" class="plug-body">
-              <rect x="6" y="27" width="16" height="4" />
-              <rect x="6" y="41" width="16" height="4" />
-              <path d="M20 18h16q12 0 16 10h8v16h-8q-4 10-16 10H20z" />
-            </g>
-          </svg>
+        <div class="console">
+          <div class="power">
+            <button type="button" id="plug" class="plug"><span id="plug-label"></span></button>
+            <svg id="cable" class="cable" aria-hidden="true">
+              <path id="cord" />
+              <g class="wall">
+                <rect x="0" y="6" width="12" height="60" rx="2" />
+                <rect x="10" y="16" width="8" height="40" rx="2" />
+              </g>
+              <g id="plug-body" class="plug-body">
+                <rect x="6" y="27" width="16" height="4" />
+                <rect x="6" y="41" width="16" height="4" />
+                <path d="M20 18h16q12 0 16 10h8v16h-8q-4 10-16 10H20z" />
+              </g>
+            </svg>
+          </div>
+          <div id="story" class="story" aria-live="polite"></div>
         </div>
-
-        <div id="story" class="story" aria-live="polite"></div>
 
         <div class="scene">
           <section class="outside senders">
@@ -77,21 +78,21 @@
               <div id="platter" class="bytes"></div>
             </div>
           </section>
+          <div id="fate" class="fate" hidden>
+            <h2 data-text="fateTitle"></h2>
+            <p id="fate-count"></p>
+            <div id="fate-others" class="others"></div>
+            <div class="actions">
+              <button type="button" id="fate-none" data-text="fateNone"></button>
+              <button type="button" id="fate-all" data-text="fateAll"></button>
+              <button type="button" id="fate-draw" data-text="fateDraw"></button>
+            </div>
+          </div>
           <div id="wire-out" class="wire"></div>
           <section class="outside destinations">
             <h2 data-text="destinations"></h2>
             <div id="destinations"></div>
           </section>
-        </div>
-
-        <div id="fate" class="fate" hidden>
-          <h2 data-text="fateTitle"></h2>
-          <p id="fate-count"></p>
-          <div class="actions" id="fate-choices">
-            <button type="button" id="fate-none" data-text="fateNone"></button>
-            <button type="button" id="fate-all" data-text="fateAll"></button>
-            <button type="button" id="fate-draw" data-text="fateDraw"></button>
-          </div>
         </div>
 
         <div class="transport">
@@ -100,6 +101,8 @@
           <button type="button" id="play"></button>
           <input type="range" id="timeline" min="0" value="0" />
           <output id="position" for="timeline"></output>
+        </div>
+        <div class="choice">
           <label class="life"><span data-text="life"></span> <input id="life" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" /></label>
           <button type="button" id="another" data-text="another"></button>
           <button type="button" id="copy" data-text="copy"></button>

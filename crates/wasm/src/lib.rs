@@ -84,22 +84,33 @@ pub extern "C" fn begin(seed: u64, rank: u32) {
     page().world = Some(world);
 }
 
-/// Does the actions written in the buffer. Returns how many made sense.
+/// Does the actions written in the buffer. Returns how many made sense. Those
+/// that name a message which is not on its way go to the nearest one, as they do
+/// when a life is shortened: a life can be tried on another program.
+///
+/// The world is out of the page meanwhile: if a program that was broken on
+/// purpose panics, this call never returns, and the page must still work.
 #[unsafe(no_mangle)]
 pub extern "C" fn act() -> u32 {
-    let mut page = page();
-    let actions = read_actions(page.heard()).unwrap_or_default();
-    let Some(world) = &mut page.world else { return 0 };
-    actions.into_iter().map(|action| world.apply(action) as u32).sum()
+    let actions = read_actions(page().heard()).unwrap_or_default();
+    let Some(mut world) = page().world.take() else { return 0 };
+    let done = actions.into_iter().map(|action| world.apply(world.adapt(action)) as u32).sum();
+    page().world = Some(world);
+    done
 }
 
-/// What an ordinary day would bring next, as text. Empty when all is quiet.
+/// What an ordinary day would bring next, as text. Empty when all is quiet, and
+/// then the promises that were still to be kept are judged.
 #[unsafe(no_mangle)]
 pub extern "C" fn suggest() -> usize {
     let mut page = page();
-    let Some(world) = &page.world else { return 0 };
+    let Some(world) = &mut page.world else { return 0 };
     let mut random = Random::new(world.setup.seed ^ (world.step as u64) << 32 ^ world.digest);
     let action = draw(world, &mut random).map(|action| action.to_string());
+    if action.is_none() {
+        let verdict = world.promises.close();
+        world.judge(verdict);
+    }
     page.say(action.unwrap_or_default())
 }
 
@@ -123,13 +134,15 @@ pub extern "C" fn hunt(from: u64, count: u32, rank: u32) -> u32 {
     (0..count).find(guilty).map_or(0, |k| k + 1)
 }
 
-/// The shortest life found that fails as this one does, as text.
+/// The number of steps of a failing life, then the shortest life found that
+/// fails in the same way.
 #[unsafe(no_mangle)]
 pub extern "C" fn shorten(seed: u64, rank: u32) -> usize {
     let setup = Arc::new(Setup::small(seed, fault(rank)));
     let life = live_in(&setup, seed);
-    let actions = if life.violation.is_some() { shrink(&setup, life).actions } else { Vec::new() };
-    page().say(write_actions(&actions))
+    let steps = life.actions.len();
+    let short = if life.violation.is_some() { shrink(&setup, life).actions } else { Vec::new() };
+    page().say(format!("{steps} {}", write_actions(&short)))
 }
 
 /// Folds the digests of many lives into one, to compare with the same sum made

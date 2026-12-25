@@ -23,7 +23,8 @@ function owners({ hex, records, flaw }) {
   for (const record of records) {
     for (let at = 0; at < record.size; at += 1) Object.assign(bytes[record.offset + at], { record, first: at === 0, head: at < 25 });
   }
-  if (flaw) for (let at = flaw.offset; at < bytes.length; at += 1) bytes[at].bad = true;
+  const state = flaw?.witness == null ? 'unfinished' : 'damaged';
+  if (flaw) for (let at = flaw.offset; at < bytes.length; at += 1) bytes[at].state = state;
   return bytes;
 }
 
@@ -37,27 +38,31 @@ function place(offset, width, perLine) {
 }
 
 /**
- * `side` is 'cache' or 'platter'. `fate`, when the visitor decides what a power
- * cut has left, gives for each sector of a file whether it was saved, and what
- * to do when it is clicked.
+ * `side` is 'cache' or 'platter'. After a power cut, `choices` gives the fate of
+ * the sectors that were at stake, and `decide` changes it.
  */
-export function drawSide(state, side, { perLine, texts, arrived, fate, reading }) {
+export function drawSide(state, side, { perLine, texts, arrived, reading, choices = [], decide }) {
   const files = state.files.filter((file) => (side === 'cache' ? file.visible : true));
   if (!files.length) return [element('p', 'empty', texts.noFile)];
   let rank = 0;
   return files.map((file) => {
-    const { segment, named, visible, dirty, cache, platter } = file;
+    const { segment, named, visible, cache, platter } = file;
     const content = side === 'cache' ? cache : platter;
     const bytes = owners(content);
-    const choices = fate?.sectors.filter((choice) => choice.segment === segment && choice.sector !== null) ?? [];
-    const length = Math.max(cache.hex.length, platter.hex.length, ...choices.map(({ end }) => end * 2)) / 2;
+    const here = choices.filter((choice) => choice.segment === segment);
+    const length = Math.max(cache.hex.length, platter.hex.length, ...here.map(({ end }) => end * 2)) / 2;
     const lines = Math.max(1, Math.ceil(length / perLine));
-    const pending = new Set(dirty);
+    // Compared byte by byte: after an fsync that failed, the system forgets that
+    // it still had something to write.
+    const differs = (sector) => {
+      const part = ({ hex }) => hex.slice(sector * SECTOR * 2, (sector + 1) * SECTOR * 2);
+      return part(cache) !== part(platter);
+    };
 
     const labels = new Map();
     for (const record of content.records) {
       const text = texts.kinds[record.kind](record.event);
-      labels.set(place(record.offset, Math.ceil(text.length * 0.72) + 1, perLine), { text, record });
+      labels.set(place(record.offset, Math.ceil(text.length * 0.72) + 1, perLine), text);
     }
 
     const body = element('div', 'lines');
@@ -75,7 +80,7 @@ export function drawSide(state, side, { perLine, texts, arrived, fate, reading }
     return element('section', `file${side === 'platter' && !named ? ' unnamed' : ''}`, caption, body);
 
     function drawSector(sector) {
-      const choice = choices.find((known) => known.sector === sector);
+      const choice = here.find((known) => known.sector === sector);
       const node = element(choice ? 'button' : 'span', 'sector');
       const from = sector * SECTOR;
       if (choice) {
@@ -83,9 +88,8 @@ export function drawSide(state, side, { perLine, texts, arrived, fate, reading }
         node.classList.add(choice.kept ? 'saved' : 'lost');
         node.setAttribute('aria-pressed', choice.kept);
         node.setAttribute('aria-label', texts.sector(sector + 1, choice.kept));
-        node.dataset.bit = choice.bit;
-        node.addEventListener('click', () => fate.toggle(choice.bit));
-      } else if (pending.has(sector)) node.classList.add(side === 'cache' ? 'dirty' : 'missing');
+        node.addEventListener('click', () => decide(choice.toggled));
+      } else if (visible && differs(sector)) node.classList.add(side === 'cache' ? 'dirty' : 'missing');
       if (side === 'platter' && arrived?.has(`${segment}/${sector}`)) node.classList.add('arrived');
       for (let at = from; at < from + SECTOR; at += 1) node.append(drawByte(at));
       return node;
@@ -98,14 +102,13 @@ export function drawSide(state, side, { perLine, texts, arrived, fate, reading }
         node.className = 'void';
         return node;
       }
-      const { record, first, head, bad, hex } = byte;
-      if (bad) node.className = 'bad';
+      const { record, first, head, state: flawed, hex } = byte;
+      if (flawed) node.className = flawed;
       else if (record) node.className = `${head ? 'head' : 'body'}${first ? ' first' : ''}`;
-      node.textContent = head && !bad ? '' : glyph(hex);
+      node.textContent = head && !flawed ? '' : glyph(hex);
       const label = labels.get(at);
       if (label) {
-        const tag = element('b', `tag ${label.record.kind}`, label.text);
-        node.append(tag);
+        node.append(element('b', 'tag', label));
       }
       if (reading && first) {
         node.classList.add('read');
@@ -133,7 +136,7 @@ export function listRecords(state, texts) {
     if (platter.flaw) {
       const { offset } = platter.flaw;
       const hex = platter.hex.slice(offset * 2).replace(/(..)(?=.)/g, '$1 ');
-      const cells = [platter.start + offset, platter.hex.length / 2 - offset, texts.legend.bad, '', element('code', '', hex)];
+      const cells = [platter.start + offset, platter.hex.length / 2 - offset, texts.flaws[platter.flaw.witness == null ? 'unfinished' : 'damaged'], '', element('code', '', hex)];
       body.append(element('tr', 'flawed', ...cells.map((cell) => element('td', '', cell instanceof Node ? cell : String(cell)))));
     }
   }

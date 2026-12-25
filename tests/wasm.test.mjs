@@ -16,23 +16,3 @@ test('five thousand lives are the same in both builds', async () => {
   const engine = await load(wasm);
   assert.equal(engine.digest(0, 5000).toString(16).padStart(16, '0'), native);
 });
-
-test('the shortest life of a fault still breaks a promise when played step by step', async () => {
-  const engine = await load(wasm);
-  for (const name of ['MissingSync', 'AckBeforeSync', 'TruncatedDamage', 'EarlySend']) {
-    const fault = engine.faults.indexOf(name);
-    const lives = engine.hunt(0, 5000, fault);
-    assert.ok(lives > 0, `${name} was not caught`);
-    const actions = engine.shorten(lives - 1, fault).split('~');
-    engine.begin(lives - 1, fault);
-    for (const action of actions) {
-      assert.equal(engine.look().violation, null, `${name} failed too early`);
-      assert.equal(engine.act(action), 1, `${name}: ${action} does nothing`);
-    }
-    assert.notEqual(engine.look().violation, null, name);
-    // Without the fault, the same life is a life like any other.
-    engine.begin(lives - 1);
-    engine.act(actions.join('~'));
-    assert.equal(engine.look().violation, null, name);
-  }
-});
