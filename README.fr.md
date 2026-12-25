@@ -90,7 +90,7 @@ Ces erreurs ont été choisies par l'auteur du moteur, qui a pu négliger deux f
 Chaque événement est sur le disque avant que son producteur ait son reçu.
 
 <!-- speed -->
-| Connexions | Événements acceptés par seconde | La moitié en moins de | 99 % en moins de |
+| Connexions | Événements acceptés par seconde | La moitié en moins de | 99 % en moins de |
 | --: | --: | --: | --: |
 | 1 | 3 069 | 0,30 ms | 0,58 ms |
 | 8 | 12 219 | 0,62 ms | 1,23 ms |

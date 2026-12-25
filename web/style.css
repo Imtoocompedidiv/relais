@@ -596,7 +596,24 @@ button.sector:focus-visible {
   min-width: 120px;
   height: 44px;
   margin: 0 8px;
-  accent-color: var(--ink);
+  appearance: none;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+/* Two rules: a browser drops a whole rule for one selector it does not know. */
+.transport ::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.transport ::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
 }
 #position {
   min-width: 8.5em;
@@ -609,12 +626,16 @@ button.sector:focus-visible {
   font-size: 0.875rem;
 }
 .life input {
-  width: 7.5em;
+  width: 9.5em;
+  appearance: textfield;
   min-height: 44px;
   padding: 0 8px;
   border: 2px solid var(--ink);
   border-radius: 4px;
   background: var(--ground);
+}
+.life ::-webkit-inner-spin-button {
+  display: none;
 }
 .log {
   margin-top: 8px;

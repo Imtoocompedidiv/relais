@@ -89,7 +89,7 @@ function drawProgram(state) {
     box.replaceChildren(known.length ? list : node('p', 'note', t().programEmpty));
   }
   const orders = queue.map(({ order, size }) => t().order[order](size));
-  $('orders').textContent = on ? `${t().orders}${lang === 'fr' ? ' :' : ':'} ${orders.join(', ') || t().noOrders}.` : '';
+  $('orders').textContent = on ? `${t().orders}${lang === 'fr' ? '\u00a0:' : ':'} ${orders.join(', ') || t().noOrders}.` : '';
 }
 
 const perLine = () => ($('cache').clientWidth >= 330 ? 32 : 16);

@@ -1,0 +1,2 @@
+# The switch of the faults added on purpose, which the released program does not have.
+exclude_re = ["Config::broken"]

@@ -185,11 +185,11 @@ export const texts = {
     failed: 'The program could not be loaded. Relais needs WebAssembly.',
   },
   fr: {
-    title: 'Relais : des événements qui survivent aux coupures de courant',
+    title: 'Relais : des événements qui survivent aux coupures de courant',
     lead: 'Relais transmet des événements. Dès qu’il a dit oui à l’un d’eux, il ne le perdra pas, même si quelqu’un se prend les pieds dans le câble.',
     intro:
       'Ici, deux boutiques confient leurs commandes à Relais, qui les porte à la banque et à la poste. Le programme tourne pas à pas dans cette page. Débranchez-le quand vous voulez, regardez ce que le disque a gardé, puis rebranchez et suivez le programme qui s’y retrouve.',
-    same: 'C’est le vrai programme : son moteur, compilé en WebAssembly. Seuls le disque, le réseau et l’horloge sont simulés. Les secteurs de ce disque font 16 octets, contre 512 ou 4 096 sur un vrai.',
+    same: 'C’est le vrai programme : son moteur, compilé en WebAssembly. Seuls le disque, le réseau et l’horloge sont simulés. Les secteurs de ce disque font 16 octets, contre 512 ou 4 096 sur un vrai.',
     pull: 'Débrancher',
     plugBack: 'Rebrancher',
     restart: 'Relancer le programme',
@@ -217,7 +217,7 @@ export const texts = {
     moods: { well: '', refusing: 'refuse tout', overloaded: 'débordée', unreachable: 'ne répond pas' },
     program: 'Ce que sait le programme',
     programOff: 'La mémoire est vide.',
-    programReading: 'Rien encore : il relit son journal.',
+    programReading: 'Rien encore : il relit son journal.',
     programEmpty: 'Aucun événement pour l’instant.',
     stages: { queued: 'à livrer', delivered: 'livrée', dead: 'lettre morte' },
     writing: 'en cours d’enregistrement',
@@ -258,7 +258,7 @@ export const texts = {
         sectors === 0
           ? 'Tous les octets étaient enregistrés. Le reste attendait encore.'
           : `${sectors === 1 ? 'Un secteur était' : `${sectors} secteurs étaient`} encore dans le cache. Cliquez sur un secteur pour changer son sort.`
-      } Un disque peut en enregistrer une partie de lui-même, dans n’importe quel ordre : jusqu’à ${outcomes} issues.`,
+      } Un disque peut en enregistrer une partie de lui-même, dans n’importe quel ordre : jusqu’à ${outcomes} issues.`,
     others: {
       length: (file) => `Nouvelle longueur de ${file} enregistrée`,
       name: (file) => `Nom de ${file} enregistré`,
@@ -289,7 +289,7 @@ export const texts = {
     stop: 'Arrêter',
     hunting: (lives, rate) => `${number('fr').format(lives)} vies sans promesse rompue, ${number('fr').format(rate)} par seconde`,
     shortening: 'Une promesse est rompue. Le simulateur raccourcit cette vie.',
-    notFound: 'Aucune promesse rompue en 200 000 vies.',
+    notFound: 'Aucune promesse rompue en 200 000 vies.',
     faults: {
       MissingSync: 'Il n’appelle jamais fsync.',
       AckBeforeSync: 'Il donne le reçu avant la fin de fsync.',
@@ -322,11 +322,11 @@ export const texts = {
     assumptions: [
       'Quand le disque annonce qu’un fsync a réussi, les données y restent. Certains disques mentent à ce sujet, et aucun programme n’y peut rien.',
       'Un secteur s’écrit en entier ou pas du tout, et une coupure n’abîme pas ses voisins.',
-      'Un cas échappe à la détection : un dommage aux tout derniers enregistrements, si rien n’a été enregistré après eux. Il ressemble trait pour trait à une écriture inachevée.',
+      'Un cas échappe à la détection : un dommage aux tout derniers enregistrements, si rien n’a été enregistré après eux. Il ressemble trait pour trait à une écriture inachevée.',
     ],
     proofTitle: 'Comment cela a été vérifié',
     proofIntro:
-      'Le simulateur tire une vie entière d’un seul nombre : quelle machine, quels événements, quels accidents, dans quel ordre. Le même nombre donne la même vie, au bit près, ici et dans le programme natif.',
+      'Le simulateur tire une vie entière d’un seul nombre : quelle machine, quels événements, quels accidents, dans quel ordre. Le même nombre donne la même vie, au bit près, ici et dans le programme natif.',
     proofRun: (date) => `Chiffres de la campagne du ${date} sur GitHub Actions`,
     proofColumns: ['Vérification', 'Résultat', 'Commande'],
     proofs: {
@@ -354,13 +354,13 @@ export const texts = {
     controlNote:
       'Les deux dernières méritent d’être comparées. Une version qui n’appelle jamais fsync survit à des centaines de SIGKILL, parce que le système détient encore ce que le processus mort avait écrit. Dès les premières coupures, elle perd des événements ou des fichiers entiers de son journal.',
     speedTitle: 'Vitesse, chaque fsync compris',
-    speedColumns: ['Connexions', 'Événements acceptés par seconde', 'La moitié en moins de', '99 % en moins de'],
+    speedColumns: ['Connexions', 'Événements acceptés par seconde', 'La moitié en moins de', '99 % en moins de'],
     speedNote: ({ fsyncs_per_second, body_bytes }, f) =>
       `Corps de ${body_bytes} octets, sur une machine de GitHub Actions dont le disque termine ${f(fsyncs_per_second)} fsync par seconde. Les événements qui arrivent pendant un fsync partagent le suivant.`,
     ms: (value) => `${value.toFixed(2).replace('.', ',')} ms`,
     more: 'Code source, format du journal et mode d’emploi',
     credits:
-      'Conçu et écrit par Claude (Anthropic) sur le compte Imtoocompedidiv, avec carte blanche de son propriétaire. Caractère : B612, dessiné par Intactile Design pour les cockpits d’Airbus, licence SIL Open Font.',
+      'Conçu et écrit par Claude (Anthropic) sur le compte Imtoocompedidiv, avec carte blanche de son propriétaire. Caractère : B612, dessiné par Intactile Design pour les cockpits d’Airbus, licence SIL Open Font.',
     failed: 'Le programme n’a pas pu être chargé. Relais a besoin de WebAssembly.',
   },
 };

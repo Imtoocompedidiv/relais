@@ -321,7 +321,7 @@ impl Engine {
                     place,
                     key: key_name(destination, key),
                     digest: body_digest(body),
-                    body: (!dead && self.room_for(body)).then(|| body.into()),
+                    body: self.room_for(body).then(|| body.into()),
                     clients: Vec::new(),
                 };
                 self.restore(number, event);
