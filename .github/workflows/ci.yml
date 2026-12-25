@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
   # New versions bring new lints. This one is known to pass.
@@ -51,12 +55,30 @@ jobs:
       - run: cargo build --release --package lab
       - name: The stage, and the same lives as the native program
         run: node --test tests/stage.test.mjs tests/wasm.test.mjs
-      - run: npx playwright-core install --with-deps chromium firefox webkit
-      - run: node --test tests/page.test.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: site
           path: site
+
+  browsers:
+    name: The page in Chromium, Firefox and WebKit
+    needs: page
+    runs-on: ubuntu-24.04
+    # The version of playwright-core in package.json, with its three browsers.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+      - run: npm ci
+      - run: node --test tests/page.test.mjs
+        env:
+          # Firefox wants a home that belongs to its user.
+          HOME: /root
 
   lives:
     name: Simulated lives

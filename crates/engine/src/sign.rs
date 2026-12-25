@@ -177,6 +177,25 @@ mod tests {
         );
     }
 
+    // A key of exactly one block is used as it is. Value computed with OpenSSL.
+    #[test]
+    fn longest_key_that_is_not_hashed() {
+        assert_eq!(
+            hex(&hmac(&[0xaa; 64], &[b"relais"])),
+            "fccab4731b10c3b188d185d59c0d1fd42ac212e3256dcf182352bf4db9c7fd54"
+        );
+    }
+
+    // What the reference library of Standard Webhooks answers for the same call.
+    #[test]
+    fn signature_of_the_reference_library() {
+        let secret = secret("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw").unwrap();
+        assert_eq!(
+            signature(&secret, "msg_p5jXN8AQM9LWM0D4loKWxJek", 1_614_265_330, br#"{"test": 2432232314}"#),
+            "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+        );
+    }
+
     #[test]
     fn cutting_the_input_changes_nothing() {
         let bytes: Vec<u8> = (0..150u8).collect();
