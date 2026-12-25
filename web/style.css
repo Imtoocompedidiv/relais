@@ -469,22 +469,24 @@ h1 {
 .sector i {
   position: relative;
   background: var(--byte);
+  /* Hides the hairline that some zoom levels leave between two bytes. */
+  box-shadow: 0.5px 0 var(--byte);
   font: 0.75rem/22px var(--code);
   text-align: center;
   white-space: nowrap;
 }
 .sector .void {
-  background: none;
+  --byte: transparent;
 }
 .sector .first {
-  box-shadow: inset 2px 0 var(--mark);
+  box-shadow: inset 2px 0 var(--mark), 0.5px 0 var(--byte);
 }
 .sector .unfinished {
-  background: #d3d8df;
+  --byte: #d3d8df;
   color: var(--ink);
 }
 .sector .damaged {
-  background: var(--alarm);
+  --byte: var(--alarm);
   color: #fff;
 }
 .tag {

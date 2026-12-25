@@ -234,3 +234,13 @@ test('https destinations are called only if their certificate is trusted', async
     await settings.end();
   }
 });
+
+test('the released program knows none of the mistakes of the workbench', async () => {
+  const service = new Service({ shop: 'http://127.0.0.1/' }, ['fault MissingSync']);
+  try {
+    assert.equal(await service.start(), 1);
+    assert.match(service.errors, /`fault` is unknown/);
+  } finally {
+    await service.end();
+  }
+});

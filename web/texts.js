@@ -7,7 +7,7 @@ export const languages = ['en', 'fr'];
 export const texts = {
   en: {
     title: 'Relais: events that survive a power cut',
-    lead: 'Relais passes events on. Once it has said yes to one, that event reaches its destination, even if someone trips over the cable.',
+    lead: 'Relais passes events on. Once it has said yes to one, it will not lose it, even if someone trips over the cable.',
     intro:
       'Here, two shops hand their orders to Relais, which carries them to the bank and to the post. The program runs step by step in this page. Pull the plug whenever you like, look at what the disk has kept, then plug it back in and watch the program find its way.',
     same: 'This is the real program: its engine, compiled to WebAssembly. Only the disk, the network and the clock are simulated. The sectors of this disk hold 16 bytes, against 512 or 4,096 on a real one.',
@@ -187,7 +187,7 @@ export const texts = {
   },
   fr: {
     title: 'Relais : des événements qui survivent aux coupures de courant',
-    lead: 'Relais transmet des événements. Dès qu’il a dit oui à l’un d’eux, cet événement arrivera à destination, même si quelqu’un se prend les pieds dans le câble.',
+    lead: 'Relais transmet des événements. Dès qu’il a dit oui à l’un d’eux, il ne le perdra pas, même si quelqu’un se prend les pieds dans le câble.',
     intro:
       'Ici, deux boutiques confient leurs commandes à Relais, qui les porte à la banque et à la poste. Le programme tourne pas à pas dans cette page. Débranchez-le quand vous voulez, regardez ce que le disque a gardé, puis rebranchez et suivez le programme qui s’y retrouve.',
     same: 'C’est le vrai programme : son moteur, compilé en WebAssembly. Seuls le disque, le réseau et l’horloge sont simulés. Les secteurs de ce disque font 16 octets, contre 512 ou 4 096 sur un vrai.',
