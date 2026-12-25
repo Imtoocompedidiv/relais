@@ -61,7 +61,7 @@ jobs:
   mutants:
     name: Automatic mutations, part ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

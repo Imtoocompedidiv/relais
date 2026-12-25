@@ -108,7 +108,7 @@ pub extern "C" fn suggest() -> usize {
     let mut random = Random::new(world.setup.seed ^ (world.step as u64) << 32 ^ world.digest);
     let action = draw(world, &mut random).map(|action| action.to_string());
     if action.is_none() {
-        let verdict = world.promises.close();
+        let verdict = world.promises.close(world.run);
         world.judge(verdict);
     }
     page.say(action.unwrap_or_default())

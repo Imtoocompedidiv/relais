@@ -12,7 +12,9 @@ use crate::promises::{Promise, Promises, Violation};
 use crate::setup::Setup;
 
 /// The operator, among the clients of the service.
-const OPERATOR: Client = Client::MAX;
+/// Added to the number of the dead letter that an operator asks for. Producers
+/// have smaller ones.
+const OPERATOR: Client = 1 << 32;
 
 /// Date at which lives begin, in milliseconds since 1970.
 const BIRTH: u64 = 1_800_000_000_000;
@@ -524,9 +526,9 @@ impl World {
 
     fn replay(&mut self) -> bool {
         let Some(number) = self.engine.dead_letters().next().filter(|_| self.ready()) else { return false };
-        self.promises.replayed(&self.engine.id(number));
+        self.promises.replay_asked(&self.engine.id(number), self.now().date, self.run);
         self.tally.replays += 1;
-        self.feed(Input::Replay { client: OPERATOR, number });
+        self.feed(Input::Replay { client: OPERATOR + number, number });
         true
     }
 
@@ -559,7 +561,10 @@ impl World {
                     }
                     self.disk.queue.push_back(order);
                 }
-                Output::Reply { client: OPERATOR, .. } => {}
+                Output::Reply { client, reply } if client >= OPERATOR => {
+                    let verdict = self.promises.replay_answered(&self.engine.id(client - OPERATOR), &reply);
+                    self.judge(verdict);
+                }
                 Output::Reply { client, reply } => {
                     let (event, nth) = ((client >> 8) as u8, client as u8);
                     let verdict =

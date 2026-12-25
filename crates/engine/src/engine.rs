@@ -72,7 +72,7 @@ pub(crate) struct Event {
 }
 
 /// Where the record of an event is.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct Place {
     pub segment: u32,
     pub offset: u32,

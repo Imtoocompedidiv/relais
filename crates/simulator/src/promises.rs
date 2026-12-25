@@ -47,7 +47,10 @@ pub struct Facts {
     pub turned_down: u32,
     /// The service has said that it was dead.
     pub dead: bool,
-    pub replayed: bool,
+    /// What an operator has asked for since.
+    replay: Option<Replay>,
+    /// A receipt has said that it was new.
+    new: bool,
     /// What the service last said of it.
     pub stage: Option<Stage>,
     /// The run of the service during which it said that it was delivered.
@@ -56,6 +59,14 @@ pub struct Facts {
     number: Option<(u32, Option<u64>)>,
     /// Earliest date told to the service since the event was first sent.
     since: u64,
+}
+
+/// An operator asks for a dead letter to be sent again.
+#[derive(Clone)]
+struct Replay {
+    date: u64,
+    run: u32,
+    answered: bool,
 }
 
 pub struct Promises {
@@ -92,9 +103,13 @@ impl Promises {
     /// The service answers the producer of `event`.
     pub fn replied(&mut self, event: u8, reply: &Reply, id: impl Fn(u64) -> String, step: u32) -> Verdict {
         match reply {
-            Reply::Accepted { number, .. } => {
+            Reply::Accepted { number, again } => {
                 self.identify(event, &id(*number))?;
-                self.facts[event as usize].acknowledged.get_or_insert(step);
+                let facts = &mut self.facts[event as usize];
+                facts.acknowledged.get_or_insert(step);
+                if !again && std::mem::replace(&mut facts.new, true) {
+                    return broken(Promise::Honest, event, "new-twice");
+                }
                 Ok(())
             }
             Reply::Full => Ok(()),
@@ -120,7 +135,7 @@ impl Promises {
         if facts.id.is_some() && !forgettable {
             return broken(Promise::Unique, event, "two-ids");
         }
-        (facts.id, facts.number, facts.settled) = (Some(id.into()), None, None);
+        (facts.id, facts.number, facts.settled, facts.new) = (Some(id.into()), None, None, false);
         Ok(())
     }
 
@@ -190,7 +205,7 @@ impl Promises {
                 return broken(Promise::Kept, event, "forgotten");
             };
             match status.stage {
-                Stage::Queued if facts.dead && !facts.replayed => {
+                Stage::Queued if facts.dead && facts.replay.is_none() => {
                     return broken(Promise::Honest, event, "risen");
                 }
                 Stage::Queued => {}
@@ -200,7 +215,11 @@ impl Promises {
                 Stage::Delivered => facts.settled = Some(run),
                 Stage::Dead if facts.stage != Some(Stage::Dead) => {
                     let refused = facts.turned_down >= config.refusals as u32;
-                    let old = self.date.saturating_sub(status.date) >= config.patience;
+                    // A replay that was answered gives it a new life, whatever
+                    // date the service remembers.
+                    let replay = facts.replay.take().filter(|replay| replay.answered);
+                    let date = status.date.max(replay.map_or(0, |replay| replay.date));
+                    let old = self.date.saturating_sub(date) >= config.patience;
                     if !refused && !old {
                         return broken(Promise::Honest, event, "not-dead");
                     }
@@ -213,11 +232,24 @@ impl Promises {
         Ok(())
     }
 
-    /// The operator asks for a replay. It may succeed without anyone knowing.
-    pub fn replayed(&mut self, id: &str) {
-        for facts in self.facts.iter_mut().filter(|facts| facts.id.as_deref() == Some(id)) {
-            facts.replayed = true;
+    /// An operator asks for a replay. It may succeed without anyone knowing.
+    pub fn replay_asked(&mut self, id: &str, date: u64, run: u32) {
+        if let Some(event) = self.named(id) {
+            self.facts[event as usize].replay = Some(Replay { date, run, answered: false });
         }
+    }
+
+    /// The service answers the operator. After a yes, the event counts as if it
+    /// had just been accepted.
+    pub fn replay_answered(&mut self, id: &str, reply: &Reply) -> Verdict {
+        let Some(event) = self.named(id) else { return Ok(()) };
+        let facts = &mut self.facts[event as usize];
+        match &mut facts.replay {
+            Some(replay) if *reply == Reply::Replayed => replay.answered = true,
+            _ => return broken(Promise::Honest, event, "replay-refused"),
+        }
+        (facts.stage, facts.turned_down) = (Some(Stage::Queued), 0);
+        Ok(())
     }
 
     pub fn named(&self, id: &str) -> Option<u8> {
@@ -230,12 +262,15 @@ impl Promises {
     }
 
     /// Calm has lasted long enough for everything to be over.
-    pub fn close(&self) -> Verdict {
+    pub fn close(&self, run: u32) -> Verdict {
         for (k, facts) in self.facts.iter().enumerate() {
+            if facts.replay.as_ref().is_some_and(|replay| replay.run == run && !replay.answered) {
+                return broken(Promise::Available, k as u8, "unanswered");
+            }
             if facts.acknowledged.is_none() && facts.sent.is_some() {
                 return broken(Promise::Available, k as u8, "unanswered");
             }
-            if facts.acknowledged.is_some() && facts.taken.is_none() && !facts.dead {
+            if facts.acknowledged.is_some() && facts.taken.is_none() && facts.stage != Some(Stage::Dead) {
                 return broken(Promise::Kept, k as u8, "undelivered");
             }
         }

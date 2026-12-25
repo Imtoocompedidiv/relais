@@ -60,7 +60,7 @@ fn run(setup: &Arc<Setup>, mut next: impl FnMut(&World) -> Option<Action>) -> Li
     let lived = catch_unwind(AssertUnwindSafe(|| {
         while !world.finished() {
             let Some(action) = next(&world).map(|action| world.adapt(action)) else {
-                let verdict = world.promises.close();
+                let verdict = world.promises.close(world.run);
                 world.judge(verdict);
                 break;
             };

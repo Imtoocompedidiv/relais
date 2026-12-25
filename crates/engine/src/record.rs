@@ -188,11 +188,8 @@ pub fn read(bytes: &[u8], position: Option<u64>, verify: bool) -> Result<Found<'
     let mut fields = Fields(bytes);
     let length = fields.u32().ok_or(Flaw::Length)? as usize;
     let checksum = fields.u32().ok_or(Flaw::Length)?;
-    if length < HEAD - PREFIX || fields.0.len() < length {
-        return Err(Flaw::Length);
-    }
-    fields.0 = &fields.0[..length];
-    let checked = fields.0;
+    let checked = fields.take(length).ok_or(Flaw::Length)?;
+    let mut fields = Fields(checked);
     let (at, durable) = (fields.u64().ok_or(Flaw::Length)?, fields.u64().ok_or(Flaw::Length)?);
     // Compared first: it spares a checksum for nearly every offset tried when
     // recovery looks for a later record.

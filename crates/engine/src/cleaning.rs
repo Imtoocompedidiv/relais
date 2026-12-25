@@ -4,7 +4,7 @@
 //! `Trim` record that follows them must be durable before the file goes.
 
 use crate::config::Sabotage;
-use crate::engine::{Awaited, Engine, Event, Step};
+use crate::engine::{Awaited, Engine, Event, Place, Step};
 use crate::io::{DiskOp, Halt};
 use crate::journal::Then;
 use crate::record::Record;
@@ -29,8 +29,8 @@ impl Engine {
             let (Record::Event { number, .. } | Record::Settled { number, .. }) = found.record else {
                 return;
             };
-            let here = |event: &&Event| event.place.segment == segment && event.place.offset == offset as u32;
-            match self.events.get(&number).filter(here) {
+            let place = Place { segment, offset: offset as u32, size: found.size as u32 };
+            match self.events.get(&number).filter(|event| event.place == place) {
                 // An older version of an event that has been written again since.
                 None => {}
                 Some(event) => useful.push((number, copy(&found.record, event))),
